@@ -1,10 +1,97 @@
 {
   "rooms": [
-    { "id": 1, "capacity": 4 },
-    { "id": 3, "capacity": 6 }
+    {
+      "id": 1,
+      "capacity": 4
+    },
+    {
+      "id": 3,
+      "capacity": 6
+    }
   ],
   "bookings": [
-    { "id": 1, "room": 1, "user": "g2", "start": "2026-12-08T10:00:00", "end": "2026-12-08T11:00:00", "people": 4, "status": "PENDING_ARRIVAL" },
-    { "id": 2, "room": 3, "user": "g2", "start": "2026-12-09T10:00:00", "end": "2026-12-09T11:00:00", "people": 5, "status": "PENDING_ARRIVAL" }
-  ]
+    {
+      "id": 1,
+      "room": 1,
+      "user": "g2",
+      "start": "2026-12-08T10:00:00",
+      "end": "2026-12-08T11:00:00",
+      "people": 4,
+      "status": "PENDING_ARRIVAL"
+    },
+    {
+      "id": 2,
+      "room": 3,
+      "user": "g2",
+      "start": "2026-12-09T10:00:00",
+      "end": "2026-12-09T11:00:00",
+      "people": 5,
+      "status": "PENDING_ARRIVAL"
+    }
+  ],
+  "products": [
+    {
+      "id": "P-DET",
+      "name": "Detergente 3 L",
+      "fresh": false
+    },
+    {
+      "id": "P-FRE",
+      "name": "Fresas 500 g",
+      "fresh": true
+    },
+    {
+      "id": "P-LEC",
+      "name": "Leche entera 1 L",
+      "fresh": false
+    }
+  ],
+  "sales": [
+    {
+      "id": "T-0001",
+      "register": 1,
+      "cashier": "e1",
+      "date": "2026-12-08T10:00:00",
+      "loyaltyCard": "TF-07",
+      "lines": [
+        {
+          "product": "P-DET",
+          "quantity": 2,
+          "amount": 9
+        },
+        {
+          "product": "P-FRE",
+          "quantity": 1,
+          "amount": 3.5
+        }
+      ],
+      "payments": [
+        {
+          "method": "CARD",
+          "amount": 12.5
+        }
+      ]
+    },
+    {
+      "id": "T-0002",
+      "register": 2,
+      "cashier": "e2",
+      "date": "2026-11-01T12:00:00",
+      "loyaltyCard": null,
+      "lines": [
+        {
+          "product": "P-LEC",
+          "quantity": 6,
+          "amount": 5.4
+        }
+      ],
+      "payments": [
+        {
+          "method": "CASH",
+          "amount": 5.4
+        }
+      ]
+    }
+  ],
+  "refunds": []
 }

@@ -15,6 +15,10 @@ const app = createApp({
   rooms: new InMemoryRepository(data.rooms),
   bookings: new RoomBookingRepository(data.bookings),
   notices: new InMemoryNoticeService(),
+  // HU-19 · Registrar devolución: productos, ventas con su ticket y devoluciones.
+  products: new InMemoryRepository(data.products),
+  sales: new InMemoryRepository(data.sales),
+  refunds: new InMemoryRepository(data.refunds),
   clock: systemClock,
 });
 
