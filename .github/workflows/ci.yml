@@ -69,3 +69,4 @@ jobs:
       #     Jest: --ci le indica que se está ejecutando en la integración continua.
       - name: Ejecutar las pruebas unitarias y HTTP
         run: npm test -- --ci
+        
