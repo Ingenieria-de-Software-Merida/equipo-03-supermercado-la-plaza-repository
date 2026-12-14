@@ -1,17 +1,18 @@
 const { ServicioCaducidades } = require('../../src/services/ServicioCaducidades');
 const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
 const { Lote } = require('../../src/domain/Lote');
+const { fixedClock } = require('../../src/clock');
 
 const HOY = '2026-12-12';
 
 function lote(id, fechaCaducidad, cambios = {}) {
-  return new Lote({ id, codigoProducto: `P-${id}`, fechaCaducidad, unidades: 5, ...cambios });
+  return new Lote({ id, codigoProducto: `P-${id}`, fechaCaducidad, unidades: 5, precio: 2, ...cambios });
 }
 
 function setUp(lotesIniciales) {
   const lotes = new InMemoryRepository(lotesIniciales);
   const mermas = new InMemoryRepository();
-  const servicio = new ServicioCaducidades({ lotes, mermas });
+  const servicio = new ServicioCaducidades({ lotes, mermas, clock: fixedClock('2026-12-12T10:00:00') });
   return { servicio, lotes, mermas };
 }
 
@@ -70,5 +71,56 @@ describe('HU-09 Controlar caducidades · ServicioCaducidades', () => {
 
     expect(lotes.findById('L1').descuentoAplicado).toBe(50);
     expect(resumen.descontados).toEqual([{ id: 'L1', porcentaje: 50 }]);
+  });
+});
+
+describe('HU-09 Controlar caducidades · fecha del control y precio', () => {
+  test('HU-09 CA1 sin fecha, el control usa el día que marca el reloj', () => {
+    const { servicio } = setUp([lote('L1', '2026-12-15')]);
+
+    const resumen = servicio.ejecutarControlDiario();
+
+    expect(resumen.fecha).toBe('2026-12-12');
+    expect(resumen.descontados).toEqual([{ id: 'L1', porcentaje: 30 }]);
+  });
+
+  test.each(['ayer', '12/12/2026'])('HU-09 con la fecha %p el control se rechaza', (fecha) => {
+    const { servicio } = setUp([]);
+
+    expect(() => servicio.ejecutarControlDiario(fecha)).toThrow('Fecha no válida');
+  });
+
+  test('HU-09 CA1 el precio de un lote con el 30 % y una oferta del 20 % lleva el 30 %', () => {
+    const { servicio } = setUp([lote('L1', '2026-12-15', { descuentoAplicado: 30 })]);
+
+    const precio = servicio.consultarPrecio('L1', 20);
+
+    expect(precio).toEqual({ id: 'L1', precioBase: 2, descuento: 30, origen: 'caducidad', precioFinal: 1.4 });
+  });
+
+  test('HU-09 CA3 el precio de un lote con el 30 % y una oferta del 40 % lleva el 40 %', () => {
+    const { servicio } = setUp([lote('L1', '2026-12-15', { descuentoAplicado: 30 })]);
+
+    const precio = servicio.consultarPrecio('L1', 40);
+
+    expect(precio).toEqual({ id: 'L1', precioBase: 2, descuento: 40, origen: 'oferta', precioFinal: 1.2 });
+  });
+
+  test('HU-09 CA2 el precio de un lote retirado se rechaza', () => {
+    const { servicio } = setUp([lote('L1', HOY, { retirado: true })]);
+
+    expect(() => servicio.consultarPrecio('L1')).toThrow('Producto caducado: retirado de la venta');
+  });
+
+  test('HU-09 el precio de un lote que no existe se rechaza', () => {
+    const { servicio } = setUp([]);
+
+    expect(() => servicio.consultarPrecio('L9')).toThrow('No existe el lote');
+  });
+
+  test.each([-5, 150, NaN])('HU-09 una oferta del %p %% se rechaza', (oferta) => {
+    const { servicio } = setUp([lote('L1', '2026-12-15')]);
+
+    expect(() => servicio.consultarPrecio('L1', oferta)).toThrow('Porcentaje de oferta no válido');
   });
 });
