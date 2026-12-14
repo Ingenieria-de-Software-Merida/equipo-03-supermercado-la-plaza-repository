@@ -4,6 +4,10 @@ const { BusinessRuleError } = require('./domain/BusinessRuleError');
 const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
 const { RoomBookingService } = require('./services/RoomBookingService');
 const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
+// HU-09 · Controlar caducidades
+const { InMemoryRepository } = require('./repositories/InMemoryRepository');
+const { ServicioCaducidades } = require('./services/ServicioCaducidades');
+const { createCaducidadesRoutes } = require('./http/caducidadesRoutes');
 
 /**
  * Crea la aplicación Express sin ponerla en marcha.
@@ -28,6 +32,14 @@ function createApp(dependencies = {}) {
     policy: new GeneralBookingPolicy({ clock: dependencies.clock }),
   });
   app.use('/room-bookings', createRoomBookingRoutes(roomBookingService));
+
+  // HU-09 · Controlar caducidades
+  const servicioCaducidades = new ServicioCaducidades({
+    lotes: dependencies.lotes ?? new InMemoryRepository(),
+    mermas: dependencies.mermas ?? new InMemoryRepository(),
+    clock: dependencies.clock,
+  });
+  app.use(createCaducidadesRoutes(servicioCaducidades));
 
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
