@@ -10,6 +10,10 @@ const { createRefundRoutes } = require('./http/refundRoutes');
 // HU-11 · Definir oferta temporal (CU-11).
 const { InventoryService } = require('./services/InventoryService');
 const { createOfferRoutes } = require('./http/offerRoutes');
+// HU-18 · Cobrar venta (CU-17).
+const { SaleChargeService } = require('./services/SaleChargeService');
+const { createSaleRoutes } = require('./http/saleRoutes');
+const { InMemoryPaymentGateway } = require('./services/InMemoryPaymentGateway');
 
 /**
  * Crea la aplicación Express sin ponerla en marcha.
@@ -52,9 +56,24 @@ function createApp(dependencies = {}) {
   });
   app.use('/offers', createOfferRoutes(inventoryService));
 
+
+  // HU-18 · Cobrar venta (CU-17): módulo Ventas, ServicioVentas.cobrar().
+  const saleChargeService = new SaleChargeService({
+    sales: dependencies.sales,
+    products: dependencies.products,
+    customers: dependencies.customers,
+    giftCheques: dependencies.giftCheques,
+    gateway: dependencies.gateway || new InMemoryPaymentGateway(),
+    clock: dependencies.clock,
+  });
+  app.use('/sales', createSaleRoutes(saleChargeService));
+
+
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
   });
+
+    
 
   // Convierte los errores en respuestas: un BusinessRuleError lleva su código y su motivo.
   // eslint-disable-next-line no-unused-vars
