@@ -114,6 +114,17 @@ Como cajero, quiero registrar una devolución, para atender reclamaciones de cli
 
 Especificación completa: [`docs/HU-19-especificacion.md`](docs/HU-19-especificacion.md).
 
+### HU-11 · Definir oferta temporal
+
+Como responsable de compras, quiero definir una oferta temporal, para incentivar ventas en fechas clave. (CU-11 · RF-08, RN-01, RN-05, P-10, P-11)
+
+- **CA1.** Una oferta por volumen exige sus escalones, cada uno con una cantidad mínima (2 o más) y un precio por unidad: «Una oferta por volumen exige sus escalones con la cantidad mínima y el precio».
+- **CA2.** Una oferta que coincide en fechas con otra del mismo producto se guarda y sustituye a la anterior (P-11). Dos ofertas que comparten un día se solapan; una que empieza el día siguiente, no.
+- **CA3.** Un 2x1 (o un 3x2) en un producto que se vende por peso se rechaza: «El 2x1 solo se admite en productos por unidad».
+- **RN-05.** Solo se admiten porcentaje (de 1 a 99), 2x1, 3x2 y volumen, con un periodo de vigencia cuyo fin no sea anterior al inicio.
+
+Especificación completa: [`docs/HU-11-especificacion.md`](docs/HU-11-especificacion.md).
+
 ### HU-xx · <título>
 
 Como <rol>, quiero <acción> para <beneficio>.
@@ -160,6 +171,40 @@ Respuesta: `400`
 ```
 
 Otros rechazos: sin ticket (CA4) → `400` «El ticket es obligatorio para todos los clientes»; compra de hace más de 15 días → `400` «Han pasado más de 15 días desde la compra»; más unidades de las vendidas → `400` «No se puede devolver más de lo vendido»; ticket inexistente → `404` «No existe el ticket T-9999».
+
+### `POST /offers` · HU-11
+
+Petición aceptada (CA2: sustituye a la oferta de la leche que hay en los datos precargados):
+
+```http
+POST /offers
+Content-Type: application/json
+
+{ "product": "P-LEC", "type": "PERCENTAGE", "percentage": 20, "start": "2026-12-20", "end": "2026-12-31" }
+```
+
+Respuesta: `201`
+
+```json
+{ "product": "P-LEC", "type": "PERCENTAGE", "percentage": 20, "start": "2026-12-20", "end": "2026-12-31", "replaces": [1], "id": 2 }
+```
+
+Petición rechazada (CA3):
+
+```http
+POST /offers
+Content-Type: application/json
+
+{ "product": "P-TOM", "type": "2X1", "start": "2026-12-20", "end": "2026-12-31" }
+```
+
+Respuesta: `400`
+
+```json
+{ "reason": "El 2x1 solo se admite en productos por unidad" }
+```
+
+Otros rechazos: volumen sin escalones (CA1) → `400` «Una oferta por volumen exige sus escalones con la cantidad mínima y el precio»; tipo no permitido → `400` «Tipo de oferta no permitido: solo porcentaje, 2x1, 3x2 o volumen»; fin anterior al inicio → `400` «La fecha de fin no puede ser anterior a la de inicio»; producto inexistente → `404` «No existe el producto P-XXX».
 
 ### `<MÉTODO> /<ruta>` · HU-xx
 
@@ -256,6 +301,40 @@ Estructura del código:
 | `HU-19 · responde 400 a una caja que no existe` | HTTP | HU-19 |
 | `HU-19 · responde 400 a un empleado que no existe` | HTTP | HU-19 |
 | `HU-19 · responde 400 a un producto que no está en el ticket` | HTTP | HU-19 |
+| `HU-11 RN-05 · está vigente el primer y el último día de su periodo` | Unitaria | HU-11 RN-05 |
+| `HU-11 RN-05 · no está vigente el día después de su fin` | Unitaria | HU-11 RN-05 |
+| `HU-11 CA2 · dos ofertas del mismo producto que comparten un día se solapan` | Unitaria | HU-11 CA2 |
+| `HU-11 CA2 · una oferta que empieza el día después de que acabe otra no se solapa` | Unitaria | HU-11 CA2 |
+| `HU-11 CA2 · ofertas de productos distintos nunca se solapan` | Unitaria | HU-11 CA2 |
+| `HU-11 RN-05 · un porcentaje de … es válido` | Unitaria | HU-11 RN-05 |
+| `HU-11 RN-05 · un porcentaje de … no es válido` | Unitaria | HU-11 RN-05 |
+| `HU-11 CA3 · un 2x1 en un producto por unidad es válido` | Unitaria | HU-11 CA3 |
+| `HU-11 CA3 · un 2x1 en un producto por peso no es válido` | Unitaria | HU-11 CA3 |
+| `HU-11 CA3 · un 3x2 en un producto por peso tampoco es válido` | Unitaria | HU-11 CA3 |
+| `HU-11 CA1 · unos escalones con cantidad mínima y precio son válidos` | Unitaria | HU-11 CA1 |
+| `HU-11 CA2 · al guardar, quita las ofertas que se solapan y anota a cuáles sustituye` | Unitaria | HU-11 CA2 |
+| `HU-11 CA1 · guarda una oferta por volumen con sus escalones` | Unitaria | HU-11 CA1 |
+| `HU-11 CA1 · rechaza una oferta por volumen sin escalones` | Unitaria | HU-11 CA1 |
+| `HU-11 CA2 · la nueva oferta que coincide en fechas sustituye a la anterior (P-11)` | Unitaria | HU-11 CA2 |
+| `HU-11 CA2 · una oferta de otro producto en las mismas fechas no sustituye a nada` | Unitaria | HU-11 CA2 |
+| `HU-11 CA3 · rechaza un 2x1 en un producto que se vende por peso` | Unitaria | HU-11 CA3 |
+| `HU-11 CA3 · acepta un 2x1 en un producto que se vende por unidad` | Unitaria | HU-11 CA3 |
+| `HU-11 CU-11 3a · acepta una oferta que empieza y acaba el mismo día` | Unitaria | HU-11 CU-11 3a |
+| `HU-11 CU-11 3a · rechaza una oferta que acaba el día antes de empezar` | Unitaria | HU-11 CU-11 3a |
+| `HU-11 RN-05 · rechaza un tipo de oferta no permitido` | Unitaria | HU-11 RN-05 |
+| `HU-11 · rechaza con 404 un producto que no existe` | Unitaria | HU-11 |
+| `HU-11 RN-05 · responde 201 con la oferta del 20 % creada` | HTTP | HU-11 RN-05 |
+| `HU-11 CA1 · responde 201 a una oferta por volumen con sus escalones` | HTTP | HU-11 CA1 |
+| `HU-11 CA2 · responde 201 y sustituye a la oferta que coincide en fechas (P-11)` | HTTP | HU-11 CA2 |
+| `HU-11 CA2 · responde 201 sin sustituir nada si empieza el día después de que acabe la otra` | HTTP | HU-11 CA2 |
+| `HU-11 CA3 · responde 201 a un 2x1 en un producto por unidad` | HTTP | HU-11 CA3 |
+| `HU-11 CA1 · responde 400 a una oferta por volumen sin escalones` | HTTP | HU-11 CA1 |
+| `HU-11 CA3 · responde 400 a un 2x1 en un producto que se vende por peso` | HTTP | HU-11 CA3 |
+| `HU-11 RN-05 · responde 400 a un porcentaje de 100` | HTTP | HU-11 RN-05 |
+| `HU-11 RN-05 · responde 400 a un tipo de oferta no permitido` | HTTP | HU-11 RN-05 |
+| `HU-11 CU-11 3a · responde 400 si la fecha de fin es anterior a la de inicio` | HTTP | HU-11 CU-11 3a |
+| `HU-11 · responde 404 a un producto que no existe` | HTTP | HU-11 |
+| `HU-11 · responde 400 a una petición sin cuerpo` | HTTP | HU-11 |
 | `<nombre de la prueba>` | Unitaria | HU-xx CAn |
 | `<nombre de la prueba>` | HTTP | HU-xx CAn |
 
@@ -276,4 +355,6 @@ Estructura del código:
 | `employees` | Cajeros 7 (Lucía) y 8 (Andrés) | HU-19 |
 | `sales` | `T-0001` (14/12/2026, caja 1, con tarjeta de fidelización, pagada con tarjeta), para probar CA1 a CA3; `T-0002` (01/11/2026), fuera de plazo, para probar RN-04 | HU-19 |
 | `refunds` · `cashCounts` | Vacías al arrancar: las llenan las devoluciones y los arqueos | HU-19 |
+| `products` (`soldBy`) | Cada producto dice si se vende por unidad (`UNIT`) o por peso (`WEIGHT`); el tomate pera (`P-TOM`) va por peso, para probar CA3 | HU-11 |
+| `offers` | Una oferta del 10 % en la leche (`P-LEC`) del 14 al 27/12/2026, para probar CA2 (una nueva que coincida en fechas la sustituye) | HU-11 |
 | `<colección>` | <por ejemplo, 3 salas y 2 reservas activas del grupo G1> | HU-xx |

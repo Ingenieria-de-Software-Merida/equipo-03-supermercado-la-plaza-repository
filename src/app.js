@@ -7,6 +7,9 @@ const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 // HU-19 · Registrar devolución (CU-18).
 const { CashRegisterService } = require('./services/CashRegisterService');
 const { createRefundRoutes } = require('./http/refundRoutes');
+// HU-11 · Definir oferta temporal (CU-11).
+const { InventoryService } = require('./services/InventoryService');
+const { createOfferRoutes } = require('./http/offerRoutes');
 
 /**
  * Crea la aplicación Express sin ponerla en marcha.
@@ -41,6 +44,13 @@ function createApp(dependencies = {}) {
     clock: dependencies.clock,
   });
   app.use('/refunds', createRefundRoutes(cashRegisterService));
+
+  // HU-11 · Definir oferta temporal (CU-11): módulo Inventario, ServicioInventario.
+  const inventoryService = new InventoryService({
+    products: dependencies.products,
+    offers: dependencies.offers,
+  });
+  app.use('/offers', createOfferRoutes(inventoryService));
 
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });

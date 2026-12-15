@@ -3,6 +3,7 @@ const { createApp } = require('./app');
 const { systemClock } = require('./clock');
 const { InMemoryRepository } = require('./repositories/InMemoryRepository');
 const { SalesRepository } = require('./repositories/SalesRepository');
+const { OfferRepository } = require('./repositories/OfferRepository');
 // Tutorial HU-12: estas dos líneas se borran antes de la v1.0.0.
 const { RoomBookingRepository } = require('./repositories/RoomBookingRepository');
 const { InMemoryNoticeService } = require('./services/InMemoryNoticeService');
@@ -22,6 +23,8 @@ const app = createApp({
   registers: new InMemoryRepository(data.registers),
   employees: new InMemoryRepository(data.employees),
   sales: new SalesRepository({ sales: data.sales, refunds: data.refunds, cashCounts: data.cashCounts }),
+  // HU-11 · Definir oferta temporal: ofertas (los productos son los de la HU-19).
+  offers: new OfferRepository(data.offers),
   clock: systemClock,
 });
 
