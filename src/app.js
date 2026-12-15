@@ -1,8 +1,5 @@
 const express = require('express');
 const { BusinessRuleError } = require('./domain/BusinessRuleError');
-const { InMemoryRepository } = require('./repositories/InMemoryRepository');
-const { OfferService } = require('./services/OfferService');
-const { createOfferRoutes } = require('./http/offerRoutes');
 // Tutorial HU-12: estas tres líneas se borran antes de la v1.0.0.
 const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
 const { RoomBookingService } = require('./services/RoomBookingService');
@@ -10,18 +7,25 @@ const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 // HU-19 · Registrar devolución (CU-18).
 const { CashRegisterService } = require('./services/CashRegisterService');
 const { createRefundRoutes } = require('./http/refundRoutes');
+// HU-11 · Definir oferta temporal (CU-11).
+const { InventoryService } = require('./services/InventoryService');
+const { createOfferRoutes } = require('./http/offerRoutes');
 
+/**
+ * Crea la aplicación Express sin ponerla en marcha.
+ * Así las pruebas HTTP la reciben con sus propios datos y la usan con Supertest
+ * sin abrir ningún puerto.
+ *
+ * @param {object} dependencies Repositorios en memoria, reloj y servicios externos
+ *   que necesitan las rutas de cada historia.
+ * @returns {import('express').Express} La aplicación, lista para escuchar o para probar.
+ */
 function createApp(dependencies = {}) {
   const app = express();
   app.use(express.json());
 
-  const offerService = new OfferService({
-    products: dependencies.products ?? new InMemoryRepository(),
-    offers: dependencies.offers ?? new InMemoryRepository(),
-    clock: dependencies.clock,
-  });
-  app.use('/offers', createOfferRoutes(offerService));
-
+  // Rutas de cada historia (capa http): se crea su servicio con sus dependencias y se
+  // montan sus rutas.
   // Tutorial HU-12 · Reservar sala: este bloque se borra antes de la v1.0.0.
   const roomBookingService = new RoomBookingService({
     rooms: dependencies.rooms,
@@ -41,10 +45,18 @@ function createApp(dependencies = {}) {
   });
   app.use('/refunds', createRefundRoutes(cashRegisterService));
 
+  // HU-11 · Definir oferta temporal (CU-11): módulo Inventario, ServicioInventario.
+  const inventoryService = new InventoryService({
+    products: dependencies.products,
+    offers: dependencies.offers,
+  });
+  app.use('/offers', createOfferRoutes(inventoryService));
+
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
   });
 
+  // Convierte los errores en respuestas: un BusinessRuleError lleva su código y su motivo.
   // eslint-disable-next-line no-unused-vars
   app.use((error, req, res, next) => {
     if (error instanceof BusinessRuleError) {
