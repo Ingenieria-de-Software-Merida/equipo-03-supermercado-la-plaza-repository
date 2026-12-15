@@ -6,5 +6,36 @@
   "bookings": [
     { "id": 1, "room": 1, "user": "g2", "start": "2026-12-08T10:00:00", "end": "2026-12-08T11:00:00", "people": 4, "status": "PENDING_ARRIVAL" },
     { "id": 2, "room": 3, "user": "g2", "start": "2026-12-09T10:00:00", "end": "2026-12-09T11:00:00", "people": 5, "status": "PENDING_ARRIVAL" }
+  ],
+  "products": [
+    { "id": "P-DET", "name": "Detergente 3 L", "fresh": false, "soldBy": "UNIT" },
+    { "id": "P-FRE", "name": "Fresas 500 g", "fresh": true, "soldBy": "UNIT" },
+    { "id": "P-LEC", "name": "Leche entera 1 L", "fresh": false, "soldBy": "UNIT" },
+    { "id": "P-TOM", "name": "Tomate pera", "fresh": true, "soldBy": "WEIGHT" }
+  ],
+  "registers": [
+    { "id": 1, "localMode": false },
+    { "id": 2, "localMode": false }
+  ],
+  "employees": [
+    { "id": 7, "name": "Lucía", "profile": "CAJERO" },
+    { "id": 8, "name": "Andrés", "profile": "CAJERO" }
+  ],
+  "sales": [
+    {
+      "id": "T-0001", "register": 1, "cashier": 7, "dateTime": "2026-12-14T10:00:00", "loyaltyCard": "TF-07",
+      "lines": [{ "product": "P-DET", "quantity": 2, "amount": 9 }, { "product": "P-FRE", "quantity": 1, "amount": 3.5 }],
+      "payments": [{ "method": "CARD", "amount": 12.5 }]
+    },
+    {
+      "id": "T-0002", "register": 2, "cashier": 8, "dateTime": "2026-11-01T12:00:00", "loyaltyCard": null,
+      "lines": [{ "product": "P-LEC", "quantity": 6, "amount": 5.4 }],
+      "payments": [{ "method": "CASH", "amount": 5.4 }]
+    }
+  ],
+  "refunds": [],
+  "cashCounts": [],
+  "offers": [
+    { "id": 1, "product": "P-LEC", "type": "PERCENTAGE", "percentage": 10, "start": "2026-12-14", "end": "2026-12-27" }
   ]
 }
