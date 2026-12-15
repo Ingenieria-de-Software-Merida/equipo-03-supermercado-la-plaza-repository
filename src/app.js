@@ -35,8 +35,9 @@ function createApp(dependencies = {}) {
   // HU-19 · Registrar devolución (CU-18): módulo Caja, ServicioCaja.
   const cashRegisterService = new CashRegisterService({
     products: dependencies.products,
+    registers: dependencies.registers,
+    employees: dependencies.employees,
     sales: dependencies.sales,
-    refunds: dependencies.refunds,
     clock: dependencies.clock,
   });
   app.use('/refunds', createRefundRoutes(cashRegisterService));
