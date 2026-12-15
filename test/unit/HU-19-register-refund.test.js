@@ -1,11 +1,13 @@
 const { CashRegisterService } = require('../../src/services/CashRegisterService');
 const { Refund, RefundDestination } = require('../../src/domain/Refund');
 const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
+const { SalesRepository } = require('../../src/repositories/SalesRepository');
 const { fixedClock } = require('../../src/clock');
 
 // Pruebas unitarias de la HU-19 · Registrar devolución (CU-18).
-// Llaman directamente al servicio y a la clase del dominio, con sus propios datos y con
-// «hoy» fijado en el 09/12/2026. Los rechazos comprueban el texto exacto del criterio.
+// Llaman directamente al servicio, al repositorio y a la clase del dominio, con sus propios
+// datos y con «hoy» fijado en el 09/12/2026. Los rechazos comprueban el texto exacto del
+// criterio.
 
 const TODAY = '2026-12-09T18:00:00';
 
@@ -18,8 +20,8 @@ function sale(overrides = {}) {
   return {
     id: 'T-0001',
     register: 1,
-    cashier: 'e1',
-    date: '2026-12-06T10:00:00',
+    cashier: 7,
+    dateTime: '2026-12-06T10:00:00',
     loyaltyCard: null,
     lines: [
       { product: 'P-DET', quantity: 2, amount: 9 },
@@ -31,19 +33,22 @@ function sale(overrides = {}) {
 }
 
 // Prepara el servicio con sus propios repositorios para cada prueba.
-function setUp(sales = [sale()], previousRefunds = []) {
-  const refunds = new InMemoryRepository(previousRefunds);
+function setUp(sales = [sale()], refunds = []) {
+  const salesRepository = new SalesRepository({ sales, refunds });
   const service = new CashRegisterService({
     products: new InMemoryRepository(products),
-    sales: new InMemoryRepository(sales),
-    refunds,
+    registers: new InMemoryRepository([{ id: 1, localMode: false }]),
+    employees: new InMemoryRepository([{ id: 7, name: 'Lucía', profile: 'CAJERO' }]),
+    sales: salesRepository,
     clock: fixedClock(TODAY),
   });
-  return { service, refunds };
+  return { service, salesRepository };
 }
 
 function refundRequest(lines = [{ product: 'P-DET', quantity: 1, defective: false }]) {
-  return { ticket: 'T-0001', cashier: 'e1', lines };
+  return {
+    ticket: 'T-0001', register: 1, cashier: 7, lines,
+  };
 }
 
 describe('HU-19 · Refund (dominio)', () => {
@@ -63,12 +68,26 @@ describe('HU-19 · Refund (dominio)', () => {
     expect(Refund.isReturnable({ fresh: false }, false)).toBe(true);
   });
 
-  test('HU-19 P-17 · el importe se calcula según lo pagado en la línea', () => {
+  test('HU-19 CU-18 · el importe se calcula según lo pagado en la línea', () => {
     const refund = new Refund({
-      sale: sale(), lines: [{ product: 'P-DET', quantity: 1 }], cashier: 'e1', date: TODAY,
+      sale: sale(), lines: [{ product: 'P-DET', quantity: 1 }], register: 1, cashier: 7, dateTime: TODAY,
     });
 
     expect(refund.amount).toBe(4.5);
+  });
+});
+
+describe('HU-19 · SalesRepository', () => {
+  test('HU-19 · suma las unidades ya devueltas de un producto de un ticket', () => {
+    const repository = new SalesRepository({
+      sales: [sale()],
+      refunds: [
+        { ticket: 'T-0001', lines: [{ product: 'P-DET', quantity: 1 }] },
+        { ticket: 'T-0002', lines: [{ product: 'P-DET', quantity: 5 }] },
+      ],
+    });
+
+    expect(repository.refundedQuantity('T-0001', 'P-DET')).toBe(1);
   });
 });
 
@@ -80,16 +99,16 @@ describe('HU-19 · CashRegisterService.registerRefund', () => {
     const refund = service.registerRefund(refundRequest());
 
     expect(refund).toMatchObject({
-      id: 1, ticket: 'T-0001', amount: 4.5, method: 'CARD', date: TODAY,
+      id: 1, ticket: 'T-0001', register: 1, amount: 4.5, method: 'CARD', dateTime: TODAY,
     });
   });
 
-  test('HU-19 CA1 · guarda la devolución en el repositorio', () => {
-    const { service, refunds } = setUp();
+  test('HU-19 CA1 · guarda la devolución en el repositorio de ventas', () => {
+    const { service, salesRepository } = setUp();
 
     service.registerRefund(refundRequest());
 
-    expect(refunds.findAll()).toHaveLength(1);
+    expect(salesRepository.refunds.findAll()).toHaveLength(1);
   });
 
   test('HU-19 CA1 · el producto sin defecto vuelve al stock', () => {
@@ -120,20 +139,22 @@ describe('HU-19 · CashRegisterService.registerRefund', () => {
 
   test('HU-19 CA4 · rechaza a un cliente con tarjeta que no trae el ticket', () => {
     const { service } = setUp([sale({ loyaltyCard: 'TF-07' })]);
+    const { ticket, ...withoutTicket } = refundRequest();
 
-    expect(() => service.registerRefund({ cashier: 'e1', loyaltyCard: 'TF-07', lines: refundRequest().lines }))
+    expect(ticket).toBe('T-0001');
+    expect(() => service.registerRefund({ ...withoutTicket, loyaltyCard: 'TF-07' }))
       .toThrow('El ticket es obligatorio para todos los clientes');
   });
 
   // Valores límite de la RN-04: 15 días sí, 16 no.
   test('HU-19 RN-04 · acepta una compra de hace 15 días', () => {
-    const { service } = setUp([sale({ date: '2026-11-24T20:00:00' })]);
+    const { service } = setUp([sale({ dateTime: '2026-11-24T20:00:00' })]);
 
     expect(service.registerRefund(refundRequest()).amount).toBe(4.5);
   });
 
   test('HU-19 RN-04 · rechaza una compra de hace 16 días', () => {
-    const { service } = setUp([sale({ date: '2026-11-23T10:00:00' })]);
+    const { service } = setUp([sale({ dateTime: '2026-11-23T10:00:00' })]);
 
     expect(() => service.registerRefund(refundRequest()))
       .toThrow('Han pasado más de 15 días desde la compra');
@@ -175,5 +196,19 @@ describe('HU-19 · CashRegisterService.registerRefund', () => {
 
     expect(() => service.registerRefund(refundRequest([])))
       .toThrow('Faltan datos de la devolución o no son válidos');
+  });
+
+  test('HU-19 · rechaza una caja que no existe', () => {
+    const { service } = setUp();
+
+    expect(() => service.registerRefund({ ...refundRequest(), register: 9 }))
+      .toThrow('No existe la caja 9');
+  });
+
+  test('HU-19 · rechaza un empleado que no existe', () => {
+    const { service } = setUp();
+
+    expect(() => service.registerRefund({ ...refundRequest(), cashier: 99 }))
+      .toThrow('No existe el empleado 99');
   });
 });

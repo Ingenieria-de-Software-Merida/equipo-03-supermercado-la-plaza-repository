@@ -1,6 +1,7 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
+const { SalesRepository } = require('../../src/repositories/SalesRepository');
 const { fixedClock } = require('../../src/clock');
 
 // Pruebas HTTP de la HU-19 · Registrar devolución (CU-18).
@@ -15,14 +16,14 @@ const products = [
   { id: 'P-FRE', name: 'Fresas 500 g', fresh: true },
 ];
 
-// Una venta con su ticket. Cada prueba cambia solo lo que necesita.
-// La línea del detergente: 2 unidades por 9 € en total (4,50 € cada una, lo pagado).
+// Una venta con su ticket (forma de docs/datos-compartidos.md). Cada prueba cambia solo lo
+// que necesita. La línea del detergente: 2 unidades por 9 € (4,50 € cada una, lo pagado).
 function sale(overrides = {}) {
   return {
     id: 'T-0001',
     register: 1,
-    cashier: 'e1',
-    date: '2026-12-06T10:00:00',
+    cashier: 7,
+    dateTime: '2026-12-06T10:00:00',
     loyaltyCard: null,
     lines: [
       { product: 'P-DET', quantity: 2, amount: 9 },
@@ -34,19 +35,21 @@ function sale(overrides = {}) {
 }
 
 // Crea la aplicación con sus propios datos para cada prueba.
-function buildApp(sales = [sale()], previousRefunds = []) {
+function buildApp(sales = [sale()], refunds = []) {
   return createApp({
     products: new InMemoryRepository(products),
-    sales: new InMemoryRepository(sales),
-    refunds: new InMemoryRepository(previousRefunds),
+    registers: new InMemoryRepository([{ id: 1, localMode: false }]),
+    employees: new InMemoryRepository([{ id: 7, name: 'Lucía', profile: 'CAJERO' }]),
+    sales: new SalesRepository({ sales, refunds }),
     clock: fixedClock('2026-12-09T18:00:00'),
   });
 }
 
-// El cuerpo de la petición del CA1: una unidad de detergente del ticket T-0001.
+// El cuerpo de la petición del CA1: una unidad de detergente del ticket T-0001, en la caja 1.
 const body = {
   ticket: 'T-0001',
-  cashier: 'e1',
+  register: 1,
+  cashier: 7,
   lines: [{ product: 'P-DET', quantity: 1, defective: false }],
 };
 
@@ -59,8 +62,9 @@ describe('HU-19 · POST /refunds', () => {
     expect(response.body).toEqual({
       id: 1,
       ticket: 'T-0001',
-      cashier: 'e1',
-      date: '2026-12-09T18:00:00',
+      register: 1,
+      cashier: 7,
+      dateTime: '2026-12-09T18:00:00',
       lines: [{
         product: 'P-DET', quantity: 1, amount: 4.5, destination: 'STOCK',
       }],
@@ -117,7 +121,9 @@ describe('HU-19 · POST /refunds', () => {
   test('HU-19 CA4 · responde 400 a un cliente con tarjeta que no trae el ticket', async () => {
     const response = await request(buildApp([sale({ loyaltyCard: 'TF-07' })]))
       .post('/refunds')
-      .send({ cashier: 'e1', loyaltyCard: 'TF-07', lines: body.lines });
+      .send({
+        register: 1, cashier: 7, loyaltyCard: 'TF-07', lines: body.lines,
+      });
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ reason: 'El ticket es obligatorio para todos los clientes' });
@@ -125,7 +131,7 @@ describe('HU-19 · POST /refunds', () => {
 
   // Valores límite de la RN-04: el plazo es de 15 días desde la compra.
   test('HU-19 RN-04 · responde 201 a una compra de hace 15 días', async () => {
-    const app = buildApp([sale({ date: '2026-11-24T20:00:00' })]);
+    const app = buildApp([sale({ dateTime: '2026-11-24T20:00:00' })]);
 
     const response = await request(app).post('/refunds').send(body);
 
@@ -133,7 +139,7 @@ describe('HU-19 · POST /refunds', () => {
   });
 
   test('HU-19 RN-04 · responde 400 a una compra de hace 16 días', async () => {
-    const app = buildApp([sale({ date: '2026-11-23T10:00:00' })]);
+    const app = buildApp([sale({ dateTime: '2026-11-23T10:00:00' })]);
 
     const response = await request(app).post('/refunds').send(body);
 
@@ -163,6 +169,10 @@ describe('HU-19 · POST /refunds', () => {
   test('HU-19 · cuenta lo ya devuelto antes del mismo ticket', async () => {
     const previous = [{
       ticket: 'T-0001',
+      register: 1,
+      dateTime: '2026-12-07T10:00:00',
+      method: 'CARD',
+      amount: 9,
       lines: [{ product: 'P-DET', quantity: 2, amount: 9 }],
     }];
 
@@ -189,6 +199,34 @@ describe('HU-19 · POST /refunds', () => {
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ reason: 'Faltan datos de la devolución o no son válidos' });
+  });
+
+  test('HU-19 · responde 400 a una devolución sin caja', async () => {
+    const { register, ...withoutRegister } = body;
+
+    const response = await request(buildApp()).post('/refunds').send(withoutRegister);
+
+    expect(register).toBe(1);
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'Faltan datos de la devolución o no son válidos' });
+  });
+
+  test('HU-19 · responde 400 a una caja que no existe', async () => {
+    const response = await request(buildApp())
+      .post('/refunds')
+      .send({ ...body, register: 9 });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'No existe la caja 9' });
+  });
+
+  test('HU-19 · responde 400 a un empleado que no existe', async () => {
+    const response = await request(buildApp())
+      .post('/refunds')
+      .send({ ...body, cashier: 99 });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ reason: 'No existe el empleado 99' });
   });
 
   test('HU-19 · responde 400 a un producto que no está en el ticket', async () => {
