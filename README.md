@@ -102,6 +102,18 @@ Del tutorial se copia la forma, no el código. Cada regla va en la clase donde l
 
 <Una subsección por historia implementada, con su identificador, su texto y sus criterios de aceptación con los valores del SRS. La especificación completa de cada historia está en `docs/HU-xx-especificacion.md`.>
 
+### HU-19 · Registrar devolución
+
+Como cajero, quiero registrar una devolución, para atender reclamaciones de clientes. (CU-18 · RF-18, RN-04, P-17)
+
+- **CA1.** Un producto comprado hace menos de 15 días, con ticket, se reembolsa por el mismo medio de pago de la venta (efectivo, tarjeta o vale).
+- **CA2.** Un producto fresco sin defecto no se devuelve: «Los productos frescos sin defecto no admiten devolución».
+- **CA3.** Un producto fresco con defecto, comprado hace 3 días y con ticket, se acepta y pasa a merma.
+- **CA4.** Sin ticket no hay devolución, aunque el cliente tenga tarjeta de fidelización: «El ticket es obligatorio para todos los clientes».
+- **RN-04.** Plazo de 15 días de calendario desde la compra: a los 15 días se acepta y a los 16 se rechaza. Se quitan los puntos ganados con lo devuelto (P-17).
+
+Especificación completa: [`docs/HU-19-especificacion.md`](docs/HU-19-especificacion.md).
+
 ### HU-xx · <título>
 
 Como <rol>, quiero <acción> para <beneficio>.
@@ -112,6 +124,42 @@ Como <rol>, quiero <acción> para <beneficio>.
 ## 2. Endpoints
 
 <Para cada operación: una petición de éxito y otra de rechazo, con sus respuestas. Este apartado hace de manual de usuario.>
+
+### `POST /refunds` · HU-19
+
+Petición aceptada (CA1):
+
+```http
+POST /refunds
+Content-Type: application/json
+
+{ "ticket": "T-0001", "register": 1, "cashier": 7, "lines": [{ "product": "P-DET", "quantity": 1, "defective": false }] }
+```
+
+Respuesta: `201`
+
+```json
+{ "id": 1, "ticket": "T-0001", "register": 1, "cashier": 7, "dateTime": "2026-12-15T19:00:00",
+  "lines": [{ "product": "P-DET", "quantity": 1, "amount": 4.5, "destination": "STOCK" }],
+  "amount": 4.5, "method": "CARD", "pointsDeducted": 4 }
+```
+
+Petición rechazada (CA2):
+
+```http
+POST /refunds
+Content-Type: application/json
+
+{ "ticket": "T-0001", "register": 1, "cashier": 7, "lines": [{ "product": "P-FRE", "quantity": 1, "defective": false }] }
+```
+
+Respuesta: `400`
+
+```json
+{ "reason": "Los productos frescos sin defecto no admiten devolución" }
+```
+
+Otros rechazos: sin ticket (CA4) → `400` «El ticket es obligatorio para todos los clientes»; compra de hace más de 15 días → `400` «Han pasado más de 15 días desde la compra»; más unidades de las vendidas → `400` «No se puede devolver más de lo vendido»; ticket inexistente → `404` «No existe el ticket T-9999».
 
 ### `<MÉTODO> /<ruta>` · HU-xx
 
@@ -170,6 +218,44 @@ Estructura del código:
 
 | Prueba | Tipo | Criterio que comprueba |
 |---|---|---|
+| `HU-19 RN-04 · cuenta los días de calendario desde la compra` | Unitaria | HU-19 RN-04 |
+| `HU-19 P-17 · un fresco sin defecto no se puede devolver` | Unitaria | HU-19 P-17 |
+| `HU-19 P-17 · un fresco con defecto sí se puede devolver` | Unitaria | HU-19 P-17 |
+| `HU-19 P-17 · un producto no fresco se puede devolver sin defecto` | Unitaria | HU-19 P-17 |
+| `HU-19 CU-18 · el importe se calcula según lo pagado en la línea` | Unitaria | HU-19 CU-18 |
+| `HU-19 · suma las unidades ya devueltas de un producto de un ticket` | Unitaria | HU-19 |
+| `HU-19 CA1 · en plazo, reembolsa con el mismo medio de pago` | Unitaria | HU-19 CA1 |
+| `HU-19 CA1 · guarda la devolución en el repositorio de ventas` | Unitaria | HU-19 CA1 |
+| `HU-19 CA1 · el producto sin defecto vuelve al stock` | Unitaria | HU-19 CA1 |
+| `HU-19 CA2 · rechaza un producto fresco sin defecto` | Unitaria | HU-19 CA2 |
+| `HU-19 CA3 · acepta un fresco con defecto comprado hace 3 días y lo pasa a merma` | Unitaria | HU-19 CA3 |
+| `HU-19 CA4 · rechaza a un cliente con tarjeta que no trae el ticket` | Unitaria | HU-19 CA4 |
+| `HU-19 RN-04 · acepta una compra de hace 15 días` | Unitaria | HU-19 RN-04 |
+| `HU-19 RN-04 · rechaza una compra de hace 16 días` | Unitaria | HU-19 RN-04 |
+| `HU-19 P-17 · con tarjeta de fidelización quita los puntos ganados` | Unitaria | HU-19 P-17 |
+| `HU-19 P-17 · sin tarjeta de fidelización no quita puntos` | Unitaria | HU-19 P-17 |
+| `HU-19 · rechaza con 404 un ticket que no existe` | Unitaria | HU-19 |
+| `HU-19 · rechaza devolver más de lo vendido, contando lo ya devuelto` | Unitaria | HU-19 |
+| `HU-19 · rechaza una devolución sin líneas` | Unitaria | HU-19 |
+| `HU-19 · rechaza una caja que no existe` | Unitaria | HU-19 |
+| `HU-19 · rechaza un empleado que no existe` | Unitaria | HU-19 |
+| `HU-19 CA1 · responde 201 y reembolsa con el mismo medio de pago` | HTTP | HU-19 CA1 |
+| `HU-19 CA1 · una venta en efectivo se reembolsa en efectivo` | HTTP | HU-19 CA1 |
+| `HU-19 CA1 · con tarjeta de fidelización se quitan los puntos ganados (P-17)` | HTTP | HU-19 CA1 |
+| `HU-19 CA2 · responde 400 a un producto fresco sin defecto` | HTTP | HU-19 CA2 |
+| `HU-19 CA3 · responde 201 a un fresco con defecto comprado hace 3 días` | HTTP | HU-19 CA3 |
+| `HU-19 CA4 · responde 400 a un cliente con tarjeta que no trae el ticket` | HTTP | HU-19 CA4 |
+| `HU-19 RN-04 · responde 201 a una compra de hace 15 días` | HTTP | HU-19 RN-04 |
+| `HU-19 RN-04 · responde 400 a una compra de hace 16 días` | HTTP | HU-19 RN-04 |
+| `HU-19 · responde 404 a un ticket que no existe` | HTTP | HU-19 |
+| `HU-19 · responde 400 si se devuelve más de lo vendido` | HTTP | HU-19 |
+| `HU-19 · cuenta lo ya devuelto antes del mismo ticket` | HTTP | HU-19 |
+| `HU-19 · responde 400 a una petición sin cuerpo` | HTTP | HU-19 |
+| `HU-19 · responde 400 a una devolución sin líneas` | HTTP | HU-19 |
+| `HU-19 · responde 400 a una devolución sin caja` | HTTP | HU-19 |
+| `HU-19 · responde 400 a una caja que no existe` | HTTP | HU-19 |
+| `HU-19 · responde 400 a un empleado que no existe` | HTTP | HU-19 |
+| `HU-19 · responde 400 a un producto que no está en el ticket` | HTTP | HU-19 |
 | `<nombre de la prueba>` | Unitaria | HU-xx CAn |
 | `<nombre de la prueba>` | HTTP | HU-xx CAn |
 
@@ -185,4 +271,9 @@ Estructura del código:
 
 | Colección | Qué contiene | Historia que lo usa |
 |---|---|---|
+| `products` | 3 productos: detergente (`P-DET`), fresas, que son fresco (`P-FRE`), y leche (`P-LEC`) | HU-19 |
+| `registers` | Cajas 1 y 2 | HU-19 |
+| `employees` | Cajeros 7 (Lucía) y 8 (Andrés) | HU-19 |
+| `sales` | `T-0001` (14/12/2026, caja 1, con tarjeta de fidelización, pagada con tarjeta), para probar CA1 a CA3; `T-0002` (01/11/2026), fuera de plazo, para probar RN-04 | HU-19 |
+| `refunds` · `cashCounts` | Vacías al arrancar: las llenan las devoluciones y los arqueos | HU-19 |
 | `<colección>` | <por ejemplo, 3 salas y 2 reservas activas del grupo G1> | HU-xx |
