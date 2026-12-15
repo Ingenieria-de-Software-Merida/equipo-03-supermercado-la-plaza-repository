@@ -2,6 +2,7 @@ const data = require('../data/preloaded.json');
 const { createApp } = require('./app');
 const { systemClock } = require('./clock');
 const { InMemoryRepository } = require('./repositories/InMemoryRepository');
+const { SalesRepository } = require('./repositories/SalesRepository');
 // Tutorial HU-12: estas dos líneas se borran antes de la v1.0.0.
 const { RoomBookingRepository } = require('./repositories/RoomBookingRepository');
 const { InMemoryNoticeService } = require('./services/InMemoryNoticeService');
@@ -15,6 +16,12 @@ const app = createApp({
   rooms: new InMemoryRepository(data.rooms),
   bookings: new RoomBookingRepository(data.bookings),
   notices: new InMemoryNoticeService(),
+  // HU-19 · Registrar devolución: productos, cajas, empleados y el repositorio de ventas
+  // (ventas, devoluciones y arqueos).
+  products: new InMemoryRepository(data.products),
+  registers: new InMemoryRepository(data.registers),
+  employees: new InMemoryRepository(data.employees),
+  sales: new SalesRepository({ sales: data.sales, refunds: data.refunds, cashCounts: data.cashCounts }),
   clock: systemClock,
 });
 

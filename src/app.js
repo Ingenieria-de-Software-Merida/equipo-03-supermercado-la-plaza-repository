@@ -7,6 +7,9 @@ const { createOfferRoutes } = require('./http/offerRoutes');
 const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
 const { RoomBookingService } = require('./services/RoomBookingService');
 const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
+// HU-19 · Registrar devolución (CU-18).
+const { CashRegisterService } = require('./services/CashRegisterService');
+const { createRefundRoutes } = require('./http/refundRoutes');
 
 function createApp(dependencies = {}) {
   const app = express();
@@ -27,6 +30,16 @@ function createApp(dependencies = {}) {
     policy: new GeneralBookingPolicy({ clock: dependencies.clock }),
   });
   app.use('/room-bookings', createRoomBookingRoutes(roomBookingService));
+
+  // HU-19 · Registrar devolución (CU-18): módulo Caja, ServicioCaja.
+  const cashRegisterService = new CashRegisterService({
+    products: dependencies.products,
+    registers: dependencies.registers,
+    employees: dependencies.employees,
+    sales: dependencies.sales,
+    clock: dependencies.clock,
+  });
+  app.use('/refunds', createRefundRoutes(cashRegisterService));
 
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
