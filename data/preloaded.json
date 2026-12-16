@@ -31,11 +31,26 @@
       "id": "T-0002", "register": 2, "cashier": 8, "dateTime": "2026-11-01T12:00:00", "loyaltyCard": null,
       "lines": [{ "product": "P-LEC", "quantity": 6, "amount": 5.4 }],
       "payments": [{ "method": "CASH", "amount": 5.4 }]
+    },
+    {
+      "id": "T-0003", "register": 1, "cashier": 7, "dateTime": "2026-12-16T10:00:00", "loyaltyCard": "TF-07",
+      "status": "OPEN", "gross": 24, "total": 18,
+      "discounts": [{ "name": "Oferta detergente", "amount": 6 }],
+      "lines": [{ "product": "P-DET", "quantity": 2, "amount": 12 }, { "product": "P-LEC", "quantity": 6, "amount": 6 }],
+      "payments": []
     }
   ],
   "refunds": [],
   "cashCounts": [],
   "offers": [
     { "id": 1, "product": "P-LEC", "type": "PERCENTAGE", "percentage": 10, "start": "2026-12-14", "end": "2026-12-27" }
+  ],
+  "customers": [
+    { "id": "TF-07", "name": "Cliente con tarjeta TF-07", "points": 0 }
+  ],
+  "giftCheques": [
+    { "id": "CH-1", "balance": 20 },
+    { "id": "CH-2", "balance": 10 }
   ]
 }
+ 

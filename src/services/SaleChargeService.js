@@ -76,11 +76,14 @@ class SaleChargeService {
     }
     const restock = [];
     lines.forEach(({ line, product }) => {
-      product.stock -= line.quantity;
-      if (product.minStock !== undefined && product.stock < product.minStock) {
-        restock.push(product.id);
+      // Los productos sin stock registrado no se descuentan (p. ej., datos de otras historias).
+      if (typeof product.stock === 'number') {
+        product.stock -= line.quantity;
+        if (product.minStock !== undefined && product.stock < product.minStock) {
+          restock.push(product.id);
+        }
+        this.products.save(product);
       }
-      this.products.save(product);
     });
 
     const ticket = buildTicket({
@@ -96,7 +99,10 @@ class SaleChargeService {
     sale.paymentMethod = PAYMENT_METHOD_NAMES[payment.method];
     sale.payment = cardPayment || { status: 'cobrada' };
     sale.ticket = ticket;
-    this.sales.save(sale);
+    // La venta ya está actualizada en memoria; se guarda si el repositorio lo permite.
+    if (typeof this.sales.save === 'function') {
+      this.sales.save(sale);
+    }
 
     return {
       saleId: sale.id,
@@ -127,7 +133,10 @@ class SaleChargeService {
 
   // 2. La venta existe y sigue abierta.
   findOpenSale(saleId) {
-    const sale = this.sales.findById(saleId);
+    // Con el SalesRepository de la HU-19 se busca por ticket (findSale); en las pruebas, por id.
+    const sale = typeof this.sales.findSale === 'function'
+      ? this.sales.findSale(saleId)
+      : this.sales.findById(saleId);
     if (!sale) {
       throw new BusinessRuleError(404, `No existe la venta ${saleId}`);
     }

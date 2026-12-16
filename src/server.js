@@ -4,6 +4,7 @@ const { systemClock } = require('./clock');
 const { InMemoryRepository } = require('./repositories/InMemoryRepository');
 const { SalesRepository } = require('./repositories/SalesRepository');
 const { OfferRepository } = require('./repositories/OfferRepository');
+const { InMemoryPaymentGateway } = require('./services/InMemoryPaymentGateway'); // HU-18 · Cobrar venta: PuertoPagos
 // Tutorial HU-12: estas dos líneas se borran antes de la v1.0.0.
 const { RoomBookingRepository } = require('./repositories/RoomBookingRepository');
 const { InMemoryNoticeService } = require('./services/InMemoryNoticeService');
@@ -26,6 +27,10 @@ const app = createApp({
   // HU-11 · Definir oferta temporal: ofertas (los productos son los de la HU-19).
   offers: new OfferRepository(data.offers),
   clock: systemClock,
+  // HU-18 · Cobrar venta: tarjetas de fidelización, cheques regalo y PuertoPagos falso
+  customers: new InMemoryRepository(data.customers),
+  giftCheques: new InMemoryRepository(data.giftCheques),
+  gateway: new InMemoryPaymentGateway({ approve: true }),
 });
 
 app.listen(PORT, () => {
