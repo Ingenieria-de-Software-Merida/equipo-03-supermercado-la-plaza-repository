@@ -167,7 +167,7 @@ class SaleChargeService {
   collect(sale, payment, totalCents) {
     if (payment.method === 'cash') {
       const givenCents = toCents(payment.amount);
-      if (givenCents <= totalCents) {
+      if (givenCents < totalCents) {
         throw new BusinessRuleError(400, REASONS.cashNotEnough);
       }
       return { change: givenCents - totalCents };
