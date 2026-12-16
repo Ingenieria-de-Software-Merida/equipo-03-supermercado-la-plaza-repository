@@ -445,11 +445,6 @@ Estructura del código:
 
 ## 5. Evidencias de CI
 
-HU-18:
-- Ejecución correcta: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49876038608
-- Ejecución roja que impidió fusionar: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49623578355 https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49643830816
-- Corrección en verde: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49876038608
-
 - Ejecución correcta: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885826869
 - Ejecución roja que impidió fusionar: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49883178403 · https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885330288
 - Corrección en verde: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885809673
