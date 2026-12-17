@@ -8,6 +8,16 @@ const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 const { InMemoryRepository } = require('./repositories/InMemoryRepository');
 const { ServicioCaducidades } = require('./services/ServicioCaducidades');
 const { createCaducidadesRoutes } = require('./http/caducidadesRoutes');
+// HU-19 · Registrar devolución (CU-18).
+const { CashRegisterService } = require('./services/CashRegisterService');
+const { createRefundRoutes } = require('./http/refundRoutes');
+// HU-11 · Definir oferta temporal (CU-11).
+const { InventoryService } = require('./services/InventoryService');
+const { createOfferRoutes } = require('./http/offerRoutes');
+// HU-18 · Cobrar venta (CU-17).
+const { SaleChargeService } = require('./services/SaleChargeService');
+const { createSaleRoutes } = require('./http/saleRoutes');
+const { InMemoryPaymentGateway } = require('./services/InMemoryPaymentGateway');
 
 /**
  * Crea la aplicación Express sin ponerla en marcha.
@@ -40,6 +50,34 @@ function createApp(dependencies = {}) {
     clock: dependencies.clock,
   });
   app.use(createCaducidadesRoutes(servicioCaducidades));
+
+  // HU-19 · Registrar devolución (CU-18): módulo Caja, ServicioCaja.
+  const cashRegisterService = new CashRegisterService({
+    products: dependencies.products,
+    registers: dependencies.registers,
+    employees: dependencies.employees,
+    sales: dependencies.sales,
+    clock: dependencies.clock,
+  });
+  app.use('/refunds', createRefundRoutes(cashRegisterService));
+
+  // HU-11 · Definir oferta temporal (CU-11): módulo Inventario, ServicioInventario.
+  const inventoryService = new InventoryService({
+    products: dependencies.products,
+    offers: dependencies.offers,
+  });
+  app.use('/offers', createOfferRoutes(inventoryService));
+
+  // HU-18 · Cobrar venta (CU-17): módulo Ventas, ServicioVentas.cobrar().
+  const saleChargeService = new SaleChargeService({
+    sales: dependencies.sales,
+    products: dependencies.products,
+    customers: dependencies.customers,
+    giftCheques: dependencies.giftCheques,
+    gateway: dependencies.gateway || new InMemoryPaymentGateway(),
+    clock: dependencies.clock,
+  });
+  app.use('/sales', createSaleRoutes(saleChargeService));
 
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
