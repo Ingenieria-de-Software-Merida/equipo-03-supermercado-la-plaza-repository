@@ -4,6 +4,10 @@ const { BusinessRuleError } = require('./domain/BusinessRuleError');
 const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
 const { RoomBookingService } = require('./services/RoomBookingService');
 const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
+// HU-09 · Controlar caducidades
+const { InMemoryRepository } = require('./repositories/InMemoryRepository');
+const { ServicioCaducidades } = require('./services/ServicioCaducidades');
+const { createCaducidadesRoutes } = require('./http/caducidadesRoutes');
 // HU-19 · Registrar devolución (CU-18).
 const { CashRegisterService } = require('./services/CashRegisterService');
 const { createRefundRoutes } = require('./http/refundRoutes');
@@ -39,6 +43,14 @@ function createApp(dependencies = {}) {
   });
   app.use('/room-bookings', createRoomBookingRoutes(roomBookingService));
 
+  // HU-09 · Controlar caducidades
+  const servicioCaducidades = new ServicioCaducidades({
+    lotes: dependencies.lotes ?? new InMemoryRepository(),
+    mermas: dependencies.mermas ?? new InMemoryRepository(),
+    clock: dependencies.clock,
+  });
+  app.use(createCaducidadesRoutes(servicioCaducidades));
+
   // HU-19 · Registrar devolución (CU-18): módulo Caja, ServicioCaja.
   const cashRegisterService = new CashRegisterService({
     products: dependencies.products,
@@ -56,7 +68,6 @@ function createApp(dependencies = {}) {
   });
   app.use('/offers', createOfferRoutes(inventoryService));
 
-
   // HU-18 · Cobrar venta (CU-17): módulo Ventas, ServicioVentas.cobrar().
   const saleChargeService = new SaleChargeService({
     sales: dependencies.sales,
@@ -68,12 +79,9 @@ function createApp(dependencies = {}) {
   });
   app.use('/sales', createSaleRoutes(saleChargeService));
 
-
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
   });
-
-    
 
   // Convierte los errores en respuestas: un BusinessRuleError lleva su código y su motivo.
   // eslint-disable-next-line no-unused-vars
