@@ -125,6 +125,22 @@ Como responsable de compras, quiero definir una oferta temporal, para incentivar
 
 Especificación completa: [`docs/HU-11-especificacion.md`](docs/HU-11-especificacion.md).
 
+### HU-18 · Cobrar venta
+
+Como cajero, quiero cobrar la venta, para finalizar la compra en el supermercado. (CU-17 · RF-09, RNF-06, P-12, P-25)
+
+- **CA1.** Una venta de 18 € con tarjeta de fidelización pagada con 20 € en efectivo devuelve 2 € de cambio, se cierra, descuenta el stock y suma 18 puntos.
+- **CA2.** Pagada con un cheque regalo de 20 €, el cheque se queda con 2 € y se suman 18 puntos.
+- **CA3.** Un punto por euro realmente pagado, sin decimales (18,90 € suman 18); sin tarjeta de fidelización no se suma ninguno (RF-09, P-12).
+- **CA4.** Con tarjeta bancaria, PuertoPagos solo recibe el importe y el identificador de operación; la venta guarda «autorizada» y la referencia, nunca datos de la tarjeta (RNF-06).
+- **CA5.** Si el proveedor rechaza la tarjeta: «Pago con tarjeta rechazado», y la venta sigue abierta.
+- **CA6.** No se admite el pago mixto (9 € con tarjeta y 9 € en efectivo): «No se admite el pago mixto».
+- **CA7.** El efectivo entregado tiene que cubrir el total: con 17,99 € se rechaza («El importe entregado no cubre el total») y con 18 € se acepta con 0 € de cambio.
+- **CA8.** Un cheque con 10 € no paga una venta de 18 €: «Saldo del cheque regalo insuficiente»; con 18 € sí.
+- **CA9.** El ticket lleva el cajero, la base sin IVA, el IVA (21 %), el total, los descuentos y el medio de pago (P-25).
+
+Especificación completa: [`docs/HU-18-especificacion.md`](docs/HU-18-especificacion.md).
+
 ### HU-xx · <título>
 
 Como <rol>, quiero <acción> para <beneficio>.
@@ -205,6 +221,44 @@ Respuesta: `400`
 ```
 
 Otros rechazos: volumen sin escalones (CA1) → `400` «Una oferta por volumen exige sus escalones con la cantidad mínima y el precio»; tipo no permitido → `400` «Tipo de oferta no permitido: solo porcentaje, 2x1, 3x2 o volumen»; fin anterior al inicio → `400` «La fecha de fin no puede ser anterior a la de inicio»; producto inexistente → `404` «No existe el producto P-XXX».
+
+### `POST /sales/:id/payment` · HU-18
+
+Petición aceptada (CA1: la venta `T-0003` de 18 €, con 20 € en efectivo):
+
+```http
+POST /sales/T-0003/payment
+Content-Type: application/json
+
+{ "cashier": "C1", "payments": [{ "method": "cash", "amount": 20 }] }
+```
+
+Respuesta: `201`
+
+```json
+{ "saleId": "T-0003", "status": "CLOSED", "change": 2, "points": 18,
+  "payment": { "status": "cobrada" }, "restock": [],
+  "ticket": { "cashier": "C1", "base": 14.88, "vat": 3.12, "total": 18,
+              "discounts": [{ "name": "Oferta detergente", "amount": 6 }], "paymentMethod": "efectivo" } }
+```
+
+Petición rechazada (CA7):
+
+```http
+POST /sales/T-0003/payment
+Content-Type: application/json
+
+{ "cashier": "C1", "payments": [{ "method": "cash", "amount": 10 }] }
+```
+
+Respuesta: `400`
+
+```json
+{ "reason": "El importe entregado no cubre el total" }
+```
+
+Medios de pago: `{ "method": "cash", "amount": 20 }`, `{ "method": "card" }` o `{ "method": "giftCheque", "code": "CH-1" }`. Otros rechazos: pago mixto (CA6) → `400` «No se admite el pago mixto»; cheque `CH-2` (CA8) → `409` «Saldo del cheque regalo insuficiente»; tarjeta rechazada (CA5) → `409` «Pago con tarjeta rechazado»; venta ya cobrada (`T-0001`) → `409` «La venta ya está cobrada»; faltan datos → `400` «Faltan datos del cobro o no son válidos»; venta inexistente → `404` «No existe la venta T-9999»; cheque inexistente → `404` «No existe el cheque regalo CH-9».
+
 
 ### `<MÉTODO> /<ruta>` · HU-xx
 
@@ -335,14 +389,65 @@ Estructura del código:
 | `HU-11 CU-11 3a · responde 400 si la fecha de fin es anterior a la de inicio` | HTTP | HU-11 CU-11 3a |
 | `HU-11 · responde 404 a un producto que no existe` | HTTP | HU-11 |
 | `HU-11 · responde 400 a una petición sin cuerpo` | HTTP | HU-11 |
+| `HU-18 CA3 · 24 € pagados suman 24 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · 18 € pagados suman 18 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · 18.9 € pagados suman 18 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · 18.99 € pagados suman 18 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · 0.99 € pagados suman 0 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · 0 € pagados suman 0 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA1 · cobra en efectivo: cambio 2 € y 18 puntos sobre lo pagado` | Unitaria | HU-18 CA1 |
+| `HU-18 CA2 · cobra con cheque regalo: saldo 2 € y 18 puntos` | Unitaria | HU-18 CA2 |
+| `HU-18 CA3 · sin tarjeta de fidelización no suma ningún punto` | Unitaria | HU-18 CA3 |
+| `HU-18 CA9 · el ticket lleva cajero, base, IVA, total, descuentos y medio de pago` | Unitaria | HU-18 CA9 |
+| `HU-18 CA5 · tarjeta rechazada: venta abierta, sin descontar stock ni sumar puntos` | Unitaria | HU-18 CA5 |
+| `HU-18 CA6 · rechaza el pago mixto (9 € con tarjeta y 9 € en efectivo)` | Unitaria | HU-18 CA6 |
+| `HU-18 CA8 · rechaza un cheque con saldo 10 € para una venta de 18 €` | Unitaria | HU-18 CA8 |
+| `HU-18 CA3 · venta con tarjeta (tarjeta "T1"), total 18 €: suma 18 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · venta con tarjeta y decimales (tarjeta "T1"), total 18.9 €: suma 18 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · venta con tarjeta y menos de 1 € (tarjeta "T1"), total 0.9 €: suma 0 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA3 · venta sin tarjeta (tarjeta null), total 18.9 €: suma 0 puntos` | Unitaria | HU-18 CA3 |
+| `HU-18 CA7 · efectivo entregado 10 €: aceptado = false` | Unitaria | HU-18 CA7 |
+| `HU-18 CA7 · efectivo entregado 17.99 €: aceptado = false` | Unitaria | HU-18 CA7 |
+| `HU-18 CA7 · efectivo entregado 18 €: aceptado = true` | Unitaria | HU-18 CA7 |
+| `HU-18 CA7 · efectivo entregado 20 €: aceptado = true` | Unitaria | HU-18 CA7 |
+| `HU-18 CA8 · cheque con saldo 10 €: aceptado = false` | Unitaria | HU-18 CA8 |
+| `HU-18 CA8 · cheque con saldo 18 €: aceptado = true` | Unitaria | HU-18 CA8 |
+| `HU-18 CA8 · cheque con saldo 20 €: aceptado = true` | Unitaria | HU-18 CA8 |
+| `HU-18 · rechaza un cobro sin cajero` | Unitaria | HU-18 |
+| `HU-18 · rechaza un cobro sin medios de pago` | Unitaria | HU-18 |
+| `HU-18 · rechaza un cobro con un medio de pago desconocido` | Unitaria | HU-18 |
+| `HU-18 · rechaza un cobro con el efectivo en texto` | Unitaria | HU-18 |
+| `HU-18 · rechaza un cobro con un efectivo negativo` | Unitaria | HU-18 |
+| `HU-18 · rechaza una venta que no existe` | Unitaria | HU-18 |
+| `HU-18 · rechaza una venta que ya está cobrada` | Unitaria | HU-18 |
+| `HU-18 · rechaza un cheque regalo que no existe` | Unitaria | HU-18 |
+| `HU-18 CA4 · PuertoPagos recibe solo el importe y el identificador de operación` | Unitaria | HU-18 CA4 |
+| `HU-18 CA4 · la venta guarda «autorizada» y la referencia, sin datos de tarjeta` | Unitaria | HU-18 CA4 |
+| `HU-18 · el efectivo y el cheque no llaman a PuertoPagos` | Unitaria | HU-18 |
+| `HU-18 CA1 · responde 201 con el cambio y los puntos` | HTTP | HU-18 CA1 |
+| `HU-18 CA2 · responde 201 al cobro con cheque regalo` | HTTP | HU-18 CA2 |
+| `HU-18 CA3 · responde 201 sin puntos si la venta no tiene tarjeta` | HTTP | HU-18 CA3 |
+| `HU-18 CA4 · responde 201 al cobro con tarjeta, sin datos de tarjeta en la respuesta` | HTTP | HU-18 CA4 |
+| `HU-18 CA9 · responde 201 con el ticket completo` | HTTP | HU-18 CA9 |
+| `HU-18 CA5 · responde 409 si el proveedor rechaza la tarjeta` | HTTP | HU-18 CA5 |
+| `HU-18 CA6 · responde 400 al pago mixto` | HTTP | HU-18 CA6 |
+| `HU-18 CA7 · efectivo entregado 10 €: responde 400` | HTTP | HU-18 CA7 |
+| `HU-18 CA7 · efectivo entregado 17.99 €: responde 400` | HTTP | HU-18 CA7 |
+| `HU-18 CA7 · efectivo entregado 18 €: responde 201` | HTTP | HU-18 CA7 |
+| `HU-18 CA7 · efectivo entregado 20 €: responde 201` | HTTP | HU-18 CA7 |
+| `HU-18 CA8 · responde 409 si el saldo del cheque no llega` | HTTP | HU-18 CA8 |
+| `HU-18 · responde 409 al cobrar una venta que ya está cobrada` | HTTP | HU-18 |
+| `HU-18 · responde 400 a una petición sin cuerpo` | HTTP | HU-18 |
+| `HU-18 · responde 400 a un cuerpo que no es JSON` | HTTP | HU-18 |
+| `HU-18 · responde 404 a una venta que no existe` | HTTP | HU-18 |
 | `<nombre de la prueba>` | Unitaria | HU-xx CAn |
 | `<nombre de la prueba>` | HTTP | HU-xx CAn |
 
 ## 5. Evidencias de CI
 
-- Ejecución correcta: <enlace a la ejecución de Actions>
-- Ejecución roja que impidió fusionar: <enlace a la ejecución> · <enlace a la pull request>
-- Corrección en verde: <enlace a la ejecución>
+- Ejecución correcta: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885826869
+- Ejecución roja que impidió fusionar: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49883178403 · https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885330288
+- Corrección en verde: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885809673
 
 ## 6. Datos precargados
 
@@ -357,4 +462,7 @@ Estructura del código:
 | `refunds` · `cashCounts` | Vacías al arrancar: las llenan las devoluciones y los arqueos | HU-19 |
 | `products` (`soldBy`) | Cada producto dice si se vende por unidad (`UNIT`) o por peso (`WEIGHT`); el tomate pera (`P-TOM`) va por peso, para probar CA3 | HU-11 |
 | `offers` | Una oferta del 10 % en la leche (`P-LEC`) del 14 al 27/12/2026, para probar CA2 (una nueva que coincida en fechas la sustituye) | HU-11 |
+| `sales` (`T-0003`) | Venta abierta de 24 € que se queda en 18 € con la oferta del detergente, con la tarjeta `TF-07`: con 20 € en efectivo se cobra (CA1) y con 10 € se rechaza (CA7). `T-0001` y `T-0002`, ya cobradas, dan «La venta ya está cobrada» | HU-18 |
+| `customers` | La tarjeta de fidelización `TF-07`, con 0 puntos: suma 18 al cobrar `T-0003` (CA3) | HU-18 |
+| `giftCheques` | `CH-1` con 20 € (paga `T-0003`, CA2) y `CH-2` con 10 € (no llega, CA8) | HU-18 |
 | `<colección>` | <por ejemplo, 3 salas y 2 reservas activas del grupo G1> | HU-xx |
