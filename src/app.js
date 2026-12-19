@@ -8,9 +8,11 @@ const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 const { InMemoryRepository } = require('./repositories/InMemoryRepository');
 const { ServicioCaducidades } = require('./services/ServicioCaducidades');
 const { createCaducidadesRoutes } = require('./http/caducidadesRoutes');
-// HU-19 · Registrar devolución (CU-18).
+// HU-19 · Registrar devolución (CU-18) y HU-20 · Realizar el arqueo (CU-19):
+// las dos son del módulo Caja y usan el mismo ServicioCaja (SDD 2.2).
 const { CashRegisterService } = require('./services/CashRegisterService');
 const { createRefundRoutes } = require('./http/refundRoutes');
+const { createCashCountRoutes } = require('./http/cashCountRoutes');
 // HU-11 · Definir oferta temporal (CU-11).
 const { InventoryService } = require('./services/InventoryService');
 const { createOfferRoutes } = require('./http/offerRoutes');
@@ -51,15 +53,18 @@ function createApp(dependencies = {}) {
   });
   app.use(createCaducidadesRoutes(servicioCaducidades));
 
-  // HU-19 · Registrar devolución (CU-18): módulo Caja, ServicioCaja.
+  // Módulo Caja, ServicioCaja: un solo servicio para las dos historias.
+  // HU-19 · Registrar devolución (CU-18) y HU-20 · Realizar el arqueo (CU-19).
   const cashRegisterService = new CashRegisterService({
     products: dependencies.products,
     registers: dependencies.registers,
     employees: dependencies.employees,
     sales: dependencies.sales,
+    notices: dependencies.notices, // HU-20: aviso al encargado si el descuadre es de 5 € o más
     clock: dependencies.clock,
   });
   app.use('/refunds', createRefundRoutes(cashRegisterService));
+  app.use('/cash-counts', createCashCountRoutes(cashRegisterService));
 
   // HU-11 · Definir oferta temporal (CU-11): módulo Inventario, ServicioInventario.
   const inventoryService = new InventoryService({

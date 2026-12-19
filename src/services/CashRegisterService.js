@@ -1,5 +1,10 @@
 const { BusinessRuleError } = require('../domain/BusinessRuleError');
+// HU-19 · Registrar devolución
 const { Refund, REFUND_PERIOD_DAYS } = require('../domain/Refund');
+// HU-20 · Realizar el arqueo
+const { CashCount } = require('../domain/CashCount');
+
+const MANAGER = 'encargado'; // HU-20: quien revisa las incidencias del arqueo (RN-10, P-18)
 
 /** Texto de cada rechazo de la HU-19; los de CA2 y CA4 son los de sus criterios. */
 const REFUND_REASONS = {
@@ -26,32 +31,41 @@ function hasValidLines(lines) {
 }
 
 /**
- * Casos de uso de la caja (SDD 2.2, ServicioCaja). En la HU-19, registrar una devolución
- * (CU-18). Localiza la venta por el ticket, comprueba el plazo y deja constancia de quién,
- * dónde y cuándo, sin decidir por sí mismo: las reglas están en la clase Refund.
+ * Casos de uso de la caja (SDD 2.2, ServicioCaja):
+ * - HU-19: registrar una devolución (CU-18). Localiza la venta por el ticket, comprueba el
+ *   plazo y deja constancia de quién, dónde y cuándo; las reglas están en la clase Refund.
+ * - HU-20: realizar el arqueo (CU-19). Coordina las cajas, los empleados, el repositorio de
+ *   ventas y los avisos; el descuadre y si es incidencia los calcula el Arqueo (CashCount).
  */
 class CashRegisterService {
   /**
    * @param {object} dependencies
    * @param {import('../repositories/InMemoryRepository').InMemoryRepository} dependencies.products
-   *   Productos, con su id y si son frescos.
+   *   Productos, con su id y si son frescos (HU-19).
    * @param {import('../repositories/InMemoryRepository').InMemoryRepository} dependencies.registers
    *   Cajas, con su número como id.
    * @param {import('../repositories/InMemoryRepository').InMemoryRepository} dependencies.employees
    *   Empleados.
    * @param {import('../repositories/SalesRepository').SalesRepository} dependencies.sales
    *   Ventas, devoluciones y arqueos (RepositorioVentas).
+   * @param {{registerPendingNotice: function(string, string): void}} dependencies.notices
+   *   Servicio de avisos (HU-20).
    * @param {{now: function(): Date}} dependencies.clock Reloj del sistema.
    */
   constructor({
-    products, registers, employees, sales, clock,
+    products, registers, employees, sales, notices, clock,
   }) {
     this.products = products;
     this.registers = registers;
     this.employees = employees;
     this.sales = sales;
+    this.notices = notices;
     this.clock = clock;
   }
+
+  // ---------------------------------------------------------------------------------
+  // HU-19 · Registrar devolución (CU-18)
+  // ---------------------------------------------------------------------------------
 
   /**
    * Registra una devolución (SDD 2.4, ServicioCaja.registrarDevolucion; CU-18).
@@ -115,6 +129,54 @@ class CashRegisterService {
     if (this.sales.refundedQuantity(sale.id, line.product) + line.quantity > sold.quantity) {
       throw new BusinessRuleError(400, REFUND_REASONS.TOO_MANY);
     }
+  }
+
+  // ---------------------------------------------------------------------------------
+  // HU-20 · Realizar el arqueo (CU-19)
+  // ---------------------------------------------------------------------------------
+
+  /**
+   * Realiza el arqueo de una caja al final del turno (SDD 2.2, realizarArqueo; CU-19).
+   *
+   * @param {object} request Solicitud: register (número de caja), cashier (id del empleado)
+   *   y counted (euros contados).
+   * @returns {CashCount} El arqueo registrado, con su descuadre y su estado.
+   * @throws {BusinessRuleError} 400 si faltan datos o no son válidos, o si la caja o el
+   *   empleado no existen.
+   */
+  performCashCount(request = {}) {
+    const { register, cashier, counted } = request;
+    const complete = Number.isInteger(register)
+      && cashier !== undefined && cashier !== null
+      && typeof counted === 'number' && Number.isFinite(counted) && counted >= 0;
+    if (!complete) {
+      throw new BusinessRuleError(400, 'Faltan datos del arqueo o no son válidos');
+    }
+    if (!this.registers.findById(register)) {
+      throw new BusinessRuleError(400, `No existe la caja ${register}`);
+    }
+    if (!this.employees.findById(cashier)) {
+      throw new BusinessRuleError(400, `No existe el empleado ${cashier}`);
+    }
+
+    const now = this.clock.now();
+    const previous = this.sales.lastCashCount(register);
+    const cashCount = this.sales.saveCashCount(new CashCount({
+      register,
+      cashier,
+      dateTime: now.toISOString(),
+      expected: this.sales.expectedCash(register, previous ? new Date(previous.dateTime) : null, now),
+      counted,
+    }));
+
+    if (cashCount.requiresReview()) {
+      this.notices.registerPendingNotice(
+        MANAGER,
+        `Arqueo ${cashCount.id} de la caja ${register}: descuadre de ${cashCount.discrepancy().toFixed(2)} €. `
+          + 'Revisión obligatoria del encargado',
+      );
+    }
+    return cashCount;
   }
 }
 
