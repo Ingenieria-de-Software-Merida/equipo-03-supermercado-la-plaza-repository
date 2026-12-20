@@ -1,106 +1,10 @@
-# <Nombre del proyecto> · MVP
+# Supermercado La Plaza · MVP
 
-<Una frase: qué sistema es y qué parte se ha construido en este MVP.>
+Sistema de punto de venta del Supermercado La Plaza: este MVP construye el backend de las cajas, con el cobro de la venta (HU-18), las devoluciones (HU-19), el arqueo de caja (HU-20), las ofertas temporales (HU-11) y el control de caducidades (HU-09).
 
-Equipo o estudiante: <nombres> · Ingeniería del Software · Centro Universitario de Mérida · Curso 2026–2027
-
-> **Plantilla.** Los apartados A a D explican qué trae la plantilla, qué se hace el primer día y el tutorial. El tutorial no es parte de vuestro trabajo: se borra antes de la v1.0.0, y con él este recuadro y los apartados A a D. Los apartados 1 a 6 son vuestro README: sustituid cada texto entre `< >` y no dejéis ninguno vacío.
-
-## A. Qué trae la plantilla
-
-Un backend en Node.js 22 y Express, con los datos en memoria. Las pruebas unitarias (Jest) y HTTP (Supertest) se ejecutan con una sola orden: `npm test`.
-
-| Fichero | Qué es |
-|---|---|
-| `src/app.js` | `createApp(dependencies)`: monta las rutas de cada historia sin abrir ningún puerto, y convierte un `BusinessRuleError` en su código y `{ "reason": "…" }` |
-| `src/server.js` · `data/preloaded.json` | Arranca el backend con los datos precargados: `npm start`, puerto 3000 |
-| `src/repositories/InMemoryRepository.js` | Repositorio en un `Map`: `save`, `findById`, `findAll(condición)` y `delete` |
-| `src/domain/BusinessRuleError.js` | Error con el código HTTP y el texto del criterio |
-| `src/clock.js` | `systemClock`, la hora real, y `fixedClock(fecha)`, una hora fija para las pruebas |
-| `test/unit/skeleton.test.js` · `test/http/app.test.js` | Las 7 pruebas del esqueleto |
-| `.github/workflows/ci.yml` | Solo comentarios: la integración continua la escribís vosotros (apartado B) |
-| `.github/ISSUE_TEMPLATE/` · `.github/pull_request_template.md` | Plantillas de las tarjetas (historia y tarea) y de la pull request |
-
-El resto es el **tutorial**: la HU-12 · Reservar sala de ATENEA, con una clase por cada pieza del SDD y una prueba de cada tipo.
-
-| Fichero | En el SDD | Qué hace |
-|---|---|---|
-| `src/domain/Interval.js` | Intervalo | Franja [inicio, fin); `overlaps` dice si se solapa con otra (RN-07) |
-| `src/domain/RoomBooking.js` | Reserva de sala | Nace «pendiente de llegada» (`PENDING_ARRIVAL`) |
-| `src/services/GeneralBookingPolicy.js` | PoliticaGeneral (Strategy) | Datos completos, 1 o 2 horas, 7 días de antelación como máximo, de 3 personas a la capacidad de la sala → `400` |
-| `src/repositories/RoomBookingRepository.js` | RepositorioReservas (ADR-02) | Solape y máximo de 2 reservas activas por usuario, comprobados al registrar → `409` |
-| `src/services/InMemoryNoticeService.js` | ServicioAvisos | Implementación falsa del aviso al usuario |
-| `src/services/RoomBookingService.js` | ServicioReservas | Coordina la política, el repositorio y el aviso |
-| `src/http/roomBookingRoutes.js` | Módulo Salas | `POST /room-bookings` → `201` con la reserva |
-| `test/unit/HU-12-book-room.test.js` | — | 30 pruebas en seis bloques: una clase del dominio, un criterio una prueba, particiones de equivalencia, valores límite, entradas inválidas y dobles de prueba (mock y fake) |
-| `test/http/HU-12-book-room.test.js` | — | 9 pruebas HTTP: el código de estado y el cuerpo de cada criterio |
-
-Criterios de la HU-12 (SRS v1.2): **CA1** la sala 3 (6 plazas), libre de 10:00 a 12:00, se reserva de 10:00 a 12:00 para 5 personas. **CA2** con la sala reservada de 10:00 a 11:00, de 10:00 a 12:00 se rechaza y de 11:00 a 12:00 se acepta. **CA3** una franja de 3 horas no se permite. **CA4** con 2 reservas activas, otra se rechaza con «Máximo de 2 reservas activas». **CA5** 2 personas, o más de 7 días de antelación, no se permiten.
-
-## B. El primer día
-
-1. **Invitación e instalación (cada miembro).** Aceptad la invitación a la organización `<organización>` que llega a vuestro correo `@alumnos.unex.es` (o en `https://github.com/orgs/<organización>/invitation`). Instalad Node.js 22, que trae npm (<https://nodejs.org/en/download>, eligiendo la v22), y Git (<https://git-scm.com/downloads>). En una terminal nueva, comprobad `node --version` (v22), `npm --version` y `git --version`.
-2. **Repositorio.** En `https://github.com/<organización>/plantilla-mvp`, **Use this template → Create a new repository**: Owner `<organización>`, nombre `equipo-XX-nombre-del-proyecto` en minúsculas, con guiones y sin tildes (en global, `global-biblioteca-universitaria-atenea`), **Private**. Después, **Settings → Collaborators and teams → Add teams**: vuestro equipo, con rol **Write**.
-3. **Integración continua.** Abrid `.github/workflows/ci.yml` con el lápiz, escribid el YAML debajo de cada comentario sin borrarlos y guardad con **Commit changes** en `main`: es el único commit sin pull request. En **Actions**, el trabajo **Construir y probar** muestra sus cinco pasos: los cuatro primeros en verde y el de las pruebas **en rojo, con 4 pruebas que fallan**. Es lo esperado: son las del tutorial (apartado C).
-4. **Proteger `main`.** **Settings → Rules → Rulesets → New branch ruleset**: nombre `Proteger main`, **Active**, sin nadie en Bypass list, **Add target → Include default branch**. Reglas: Restrict deletions, Block force pushes, **Require a pull request before merging** con 1 aprobación y **Require status checks to pass** con `Construir y probar`. Comprobad que el lápiz de `README.md` ya no deja guardar en `main`.
-5. **El tutorial** (apartado C): vuestra primera pull request.
-6. **Tablero.** En la organización, **Projects → New project → Board**, con el nombre `MVP · <repositorio>`. En **Manage access**, vuestro equipo con **Write**, y en el repositorio, **Projects → Link a project**.
-   - Columnas (campo Status): Product Backlog, Sprint Backlog, En curso, En revisión y Hecho.
-   - Campos: Prioridad (Must, Should, Could, Won't), Puesto (número), Sprint (iteración semanal desde el 5/12), Inicio, Fin y SDD (texto).
-   - Vistas: «Tablero» y «Product Backlog» (tabla con `label:historia`, ordenada por Puesto).
-   - Workflows: Item added to project → Product Backlog; Auto-add to project con `is:issue`; Item closed → Hecho; Auto-close issue.
-   - Etiquetas del repositorio: `historia`, `tarea`, `tarea común` y `MVP`.
-7. **Product Backlog.** Una tarjeta por historia (plantilla **Historia de usuario**) con Prioridad y Puesto; las del MVP, con la etiqueta `MVP` y su responsable. Las tareas (plantilla **Tarea del sprint**, título `[HU-xx] …`) son sub-issues de su historia, con Sprint, Inicio, Fin y SDD. Las tareas comunes llevan la etiqueta `tarea común`.
-
-Después, cada cambio sigue el mismo camino: rama `feature/HU-xx-…`, primero el commit de la prueba (en rojo) y después el del código (en verde), pull request con `Closes #n`, y fusión con la CI en verde y la aprobación de otra persona. Una vez, con vuestro código, una pull request en rojo que GitHub no deja fusionar y su corrección: sus enlaces van en el apartado 5.
-
-Lo que añadís vosotros va en `docs/`: la especificación de cada historia en `docs/HU-xx-especificacion.md` (historia, criterios con sus valores, reglas, apartados del SDD y endpoints), los diagramas del SDD en `docs/modelos/` y las capturas de la vista «Tablero» en `docs/tablero/`: `01-product-backlog.png` (4/12), `02-inicio-sprint-1.png` (6/12), `03-inicio-sprint-2.png` (12/12) y `04-v1.0.0.png` (20/12).
-
-## C. Tutorial: de rojo a verde
-
-La plantilla trae una línea mal a propósito. Cada miembro clona el repositorio y ejecuta las pruebas:
-
-```text
-git config --global user.name "Nombre Apellido"
-git config --global user.email "el-correo-de-vuestra-cuenta-de-GitHub"
-git clone https://github.com/<organización>/<repositorio>.git
-cd <repositorio>
-npm install
-npm test
-```
-
-`npm install` instala las dependencias en `node_modules/`, que no se sube. Si avisa de vulnerabilidades, son de las dependencias de Jest y no del backend: no ejecutéis `npm audit fix`, que cambia `package-lock.json`.
-
-Fallan 4 pruebas de 46, y sus nombres dicen qué se incumple:
-
-- `HU-12 RN-07 · de 09:00 a 10:00 frente a 10:00–11:00: se solapan = false`, y la misma de 11:00 a 12:00.
-- `HU-12 CA2 · acepta la franja que empieza cuando acaba la otra`, en la prueba unitaria y en la HTTP.
-
-El error está en `src/domain/Interval.js`, línea 41: `overlaps` compara con `<=`. Las franjas son [inicio, fin): el fin no forma parte de la franja, así que de 10:00 a 11:00 y de 11:00 a 12:00 no se solapan. Lo arregla un miembro con la primera pull request, y otro la revisa:
-
-1. `git switch -c tutorial/franjas-contiguas`
-2. En este README, poned el nombre del proyecto (línea 1) y el del equipo (línea 5). Después, `git commit -am "Pone el nombre del proyecto y del equipo"` y `git push -u origin tutorial/franjas-contiguas`.
-3. En GitHub, **Compare & pull request**, sin la línea `Closes` (no cierra ninguna tarjeta). **Construir y probar** sale en rojo y GitHub no deja fusionar.
-4. En la línea 41, los dos `<=` pasan a `<`: `return this.start < other.end && other.start < this.end;`. Con `npm test`, 46 en verde. Después, `git commit -am "HU-12 CA2: una franja puede empezar cuando acaba otra"` y `git push`.
-5. La CI sale en verde. Otro miembro la aprueba (**Files changed → Review changes → Approve**) y se fusiona. Cada miembro hace `git switch main`, `git pull` y `npm test`: 46 en verde.
-
-Del tutorial se copia la forma, no el código. Cada regla va en la clase donde la pone vuestro SDD y el servicio solo coordina. Las pruebas siguen los seis bloques de `test/unit/HU-12-book-room.test.js`, y las HTTP comprueban el código y el cuerpo de la respuesta. Cada prueba prepara sus propios datos (`setUp`, `buildApp`), fija «hoy» con `fixedClock` y empieza su nombre por el criterio: `'HU-xx CAn · …'`.
-
-## D. Antes de la v1.0.0 (domingo 20/12, 23:59)
-
-1. **Quitar el tutorial**, con una pull request:
-
-   ```text
-   git rm src/domain/Interval.js src/domain/RoomBooking.js src/services/GeneralBookingPolicy.js src/services/RoomBookingService.js src/services/InMemoryNoticeService.js src/repositories/RoomBookingRepository.js src/http/roomBookingRoutes.js test/unit/HU-12-book-room.test.js test/http/HU-12-book-room.test.js
-   ```
-
-   Quitad también las líneas marcadas «Tutorial HU-12» en `src/app.js` y `src/server.js`, con su comentario, y las colecciones `rooms` y `bookings` de `data/preloaded.json`. Si vuestro dominio usa una de estas clases, como `Interval`, se queda, con sus pruebas en el fichero de vuestra historia. `git grep -n "HU-12" -- src test data` no tiene que encontrar nada, y `npm test`, terminar en verde.
-2. **Cerrar el README y el tablero**, con la última pull request: el README sin este recuadro ni los apartados A a D y sin ningún texto entre `< >`, todas las tarjetas del MVP en Hecho y la captura `docs/tablero/04-v1.0.0.png`.
-3. **Etiquetar y entregar.** Con `main` actualizada y en verde, `git tag v1.0.0` y `git push origin v1.0.0`. La URL del repositorio, en el Campus Virtual. Si antes del plazo hay que cambiar algo, el cambio entra por pull request y la etiqueta se vuelve a poner: `git tag -d v1.0.0`, `git push origin --delete v1.0.0` y otra vez las dos órdenes anteriores.
+Equipo o estudiante: Equipo 03 (Francisco Javier Sánchez Zamora, Anwar Warrak Amar, Néstor Pérez Pinilla, Álvaro Sánchez López y José Ángel Sánchez Ballina) · Ingeniería del Software · Centro Universitario de Mérida · Curso 2026–2027
 
 ## 1. Qué hace
-
-<Una subsección por historia implementada, con su identificador, su texto y sus criterios de aceptación con los valores del SRS. La especificación completa de cada historia está en `docs/HU-xx-especificacion.md`.>
 
 ### HU-19 · Registrar devolución
 
@@ -141,16 +45,30 @@ Como cajero, quiero cobrar la venta, para finalizar la compra en el supermercado
 
 Especificación completa: [`docs/HU-18-especificacion.md`](docs/HU-18-especificacion.md).
 
-### HU-xx · <título>
+### HU-09 · Controlar caducidades
 
-Como <rol>, quiero <acción> para <beneficio>.
+Como reloj del sistema, quiero aplicar rebajas por caducidad inminente, para dar salida al producto. (CU-09 · RF-04, RF-05, RF-06, RN-01, P-05, P-06)
 
-- **CA1.** <criterio con sus valores>
-- **CA2.** <criterio con sus valores>
+- **CA1.** Un lote a 3 días de caducar recibe el 30 %; con una oferta vigente del 20 %, solo se aplica el 30 %, el que más descuenta, sin acumularse (RN-01, P-05). A 4 días no recibe nada.
+- **CA2.** Un lote que caduca hoy se retira de la venta y se anota como merma por caducidad (RF-06): su precio se rechaza con «Producto caducado: retirado de la venta».
+- **CA3.** Un lote a 3 días de caducar con una oferta vigente del 40 % mantiene el 40 % y no se aplica el 30 % de caducidad.
+- **CA4.** Un lote a 1 día de caducar recibe el 50 % (RF-05); si ya tenía el 30 %, pasa al 50 %. Repetir el control el mismo día no duplica descuentos ni mermas.
+
+Especificación completa: [`docs/HU-09-especificacion.md`](docs/HU-09-especificacion.md).
+
+### HU-20 · Realizar arqueo
+
+Como cajero, quiero realizar el arqueo, para cuadrar la caja al final del turno. (CU-19 · RF-11, RN-10, RNF-10, P-18)
+
+- **CA1.** Un descuadre de 8 € genera una incidencia que revisa el encargado: el arqueo queda como `INCIDENCE` y se deja un aviso al encargado.
+- **CA2.** Un descuadre de 3 € se registra sin incidencia: el arqueo queda como `DISCREPANCY` y no se avisa a nadie.
+- **RN-10.** El límite de revisión es de 5,00 € incluidos, falte o sobre dinero: 4,99 € no es incidencia y 5,00 € sí. Sin descuadre, el arqueo es `CORRECT` (CU-19, 5a).
+- **CU-19.** Lo esperado es el efectivo cobrado menos el efectivo devuelto en esa caja desde su arqueo anterior.
+
+Especificación completa: [`docs/HU-20-especificacion.md`](docs/HU-20-especificacion.md).
+
 
 ## 2. Endpoints
-
-<Para cada operación: una petición de éxito y otra de rechazo, con sus respuestas. Este apartado hace de manual de usuario.>
 
 ### `POST /refunds` · HU-19
 
@@ -260,37 +178,84 @@ Respuesta: `400`
 Medios de pago: `{ "method": "cash", "amount": 20 }`, `{ "method": "card" }` o `{ "method": "giftCheque", "code": "CH-1" }`. Otros rechazos: pago mixto (CA6) → `400` «No se admite el pago mixto»; cheque `CH-2` (CA8) → `409` «Saldo del cheque regalo insuficiente»; tarjeta rechazada (CA5) → `409` «Pago con tarjeta rechazado»; venta ya cobrada (`T-0001`) → `409` «La venta ya está cobrada»; faltan datos → `400` «Faltan datos del cobro o no son válidos»; venta inexistente → `404` «No existe la venta T-9999»; cheque inexistente → `404` «No existe el cheque regalo CH-9».
 
 
-### `<MÉTODO> /<ruta>` · HU-xx
+### `POST /caducidades/control-diario` y `GET /lotes/:id/precio` · HU-09
 
-Petición aceptada:
-
-```http
-<MÉTODO> /<ruta>
-Content-Type: application/json
-
-{ <cuerpo> }
-```
-
-Respuesta: `<código>`
-
-```json
-{ <respuesta> }
-```
-
-Petición rechazada (CAn):
+Control diario (con un lote `L1` que caduca el 15/12/2026, a 3 días: CA1):
 
 ```http
-<MÉTODO> /<ruta>
+POST /caducidades/control-diario
 Content-Type: application/json
 
-{ <cuerpo que incumple el criterio> }
+{ "fecha": "2026-12-12" }
 ```
 
-Respuesta: `<código 4xx>`
+Respuesta: `200`
 
 ```json
-{ "reason": "<texto del criterio del SRS>" }
+{ "fecha": "2026-12-12", "descontados": [{ "id": "L1", "porcentaje": 30 }], "retirados": [] }
 ```
+
+Precio de ese lote con una oferta vigente del 20 % (CA1: se aplica solo el 30 %):
+
+```http
+GET /lotes/L1/precio?oferta=20
+```
+
+Respuesta: `200`
+
+```json
+{ "id": "L1", "precioBase": 2, "descuento": 30, "origen": "caducidad", "precioFinal": 1.4 }
+```
+
+Petición rechazada (CA2: un lote retirado por caducidad):
+
+```http
+GET /lotes/L2/precio
+```
+
+Respuesta: `409`
+
+```json
+{ "reason": "Producto caducado: retirado de la venta" }
+```
+
+Otros rechazos: fecha mal escrita → `400` «Fecha no válida»; lote inexistente → `404` «No existe el lote»; oferta fuera de 0 a 100 → `400` «Porcentaje de oferta no válido».
+
+### `POST /cash-counts` · HU-20
+
+Petición aceptada (CA1: en la caja 2 hay 5,40 € en efectivo de la venta `T-0002` y se cuentan 13,40 €):
+
+```http
+POST /cash-counts
+Content-Type: application/json
+
+{ "register": 2, "cashier": 8, "counted": 13.4 }
+```
+
+Respuesta: `201`
+
+```json
+{ "id": 1, "register": 2, "cashier": 8, "dateTime": "2026-12-20T11:13:13.704Z", "expected": 5.4, "counted": 13.4, "discrepancy": 8, "status": "INCIDENCE" }
+```
+
+Con el backend recién arrancado y `"counted": 8.4` (CA2), el descuadre es de 3 € y la respuesta lleva `"status": "DISCREPANCY"`.
+
+Petición rechazada:
+
+```http
+POST /cash-counts
+Content-Type: application/json
+
+{ "register": 9, "cashier": 8, "counted": 10 }
+```
+
+Respuesta: `400`
+
+```json
+{ "reason": "No existe la caja 9" }
+```
+
+Otros rechazos: faltan datos o importe negativo → `400` «Faltan datos del arqueo o no son válidos»; cajero inexistente → `400` «No existe el empleado 99».
 
 ## 3. Construir y probar
 
@@ -440,18 +405,138 @@ Estructura del código:
 | `HU-18 · responde 400 a una petición sin cuerpo` | HTTP | HU-18 |
 | `HU-18 · responde 400 a un cuerpo que no es JSON` | HTTP | HU-18 |
 | `HU-18 · responde 404 a una venta que no existe` | HTTP | HU-18 |
-| `<nombre de la prueba>` | Unitaria | HU-xx CAn |
-| `<nombre de la prueba>` | HTTP | HU-xx CAn |
+| `HU-09 CA1 con 4 días para caducar no se aplica descuento` | Unitaria | HU-09 CA1 |
+| `HU-09 CA1 con 3 días para caducar se aplica el 30 %` | Unitaria | HU-09 CA1 |
+| `HU-09 CA1 con 2 días para caducar se aplica el 30 %` | Unitaria | HU-09 CA1 |
+| `HU-09 CA4 con 1 día para caducar se aplica el 50 %` | Unitaria | HU-09 CA4 |
+| `HU-09 CA2 con 0 días para caducar el lote se retira` | Unitaria | HU-09 CA2 |
+| `HU-09 CA2 con -1 días para caducar el lote se retira` | Unitaria | HU-09 CA2 |
+| `HU-09 RN-16 si hoy es 2026-12-11 faltan 4 días para caducar` | Unitaria | HU-09 RF-04 a RF-06 (días para caducar) |
+| `HU-09 RN-16 si hoy es 2026-12-12 faltan 3 días para caducar` | Unitaria | HU-09 RF-04 a RF-06 (días para caducar) |
+| `HU-09 RN-16 si hoy es 2026-12-14 faltan 1 días para caducar` | Unitaria | HU-09 RF-04 a RF-06 (días para caducar) |
+| `HU-09 RN-16 si hoy es 2026-12-15 faltan 0 días para caducar` | Unitaria | HU-09 RF-04 a RF-06 (días para caducar) |
+| `HU-09 RN-16 si hoy es 2026-12-16 faltan -1 días para caducar` | Unitaria | HU-09 RF-04 a RF-06 (días para caducar) |
+| `HU-09 CA2 el lote sabe que caduca hoy` | Unitaria | HU-09 CA2 |
+| `HU-09 CA2 el día anterior el lote todavía no caduca` | Unitaria | HU-09 CA2 |
+| `HU-09 CA1 aplicar el 30 % dos veces no repite el descuento` | Unitaria | HU-09 CA1 |
+| `HU-09 CA4 un lote con el 30 % pasa al 50 %` | Unitaria | HU-09 CA4 |
+| `HU-09 CA2 un lote retirado queda marcado como retirado` | Unitaria | HU-09 CA2 |
+| `HU-09 con una fecha mal escrita se rechaza` | Unitaria | HU-09 |
+| `HU-09 CA1 con el 30 % de caducidad y una oferta del 20 % solo se aplica el 30 %` | Unitaria | HU-09 CA1 |
+| `HU-09 CA3 con una oferta del 40 % se mantiene el 40 % y no se aplica el 30 %` | Unitaria | HU-09 CA3 |
+| `HU-09 CA3 con el 50 % de caducidad y una oferta del 40 % se aplica el 50 %` | Unitaria | HU-09 CA3 |
+| `HU-09 sin oferta ni descuento por caducidad se cobra el precio normal` | Unitaria | HU-09 |
+| `HU-09 CA2 un lote retirado no se puede vender` | Unitaria | HU-09 CA2 |
+| `HU-09 una oferta del -5 % se rechaza` | Unitaria | HU-09 |
+| `HU-09 una oferta del 120 % se rechaza` | Unitaria | HU-09 |
+| `HU-09 CA2 un lote caducado se anota como merma por caducidad` | Unitaria | HU-09 CA2 |
+| `HU-09 una merma con una causa que no existe se rechaza` | Unitaria | HU-09 |
+| `HU-09 una merma con cantidad 0 se rechaza` | Unitaria | HU-09 |
+| `HU-09 una merma con cantidad -3 se rechaza` | Unitaria | HU-09 |
+| `HU-09 CA1 un lote a 3 días de caducar recibe el 30 %` | Unitaria | HU-09 CA1 |
+| `HU-09 CA4 un lote a 1 día de caducar recibe el 50 %` | Unitaria | HU-09 CA4 |
+| `HU-09 CA2 un lote que caduca hoy se retira y se anota como merma` | Unitaria | HU-09 CA2 |
+| `HU-09 CA1 un lote a 4 días de caducar no cambia` | Unitaria | HU-09 CA1 |
+| `HU-09 ejecutar el control dos veces el mismo día no repite descuentos ni mermas` | Unitaria | HU-09 |
+| `HU-09 CA4 un lote que ya tenía el 30 % pasa al 50 % al quedar 1 día` | Unitaria | HU-09 CA4 |
+| `HU-09 CA1 sin fecha, el control usa el día que marca el reloj` | Unitaria | HU-09 CA1 |
+| `HU-09 con la fecha "ayer" el control se rechaza` | Unitaria | HU-09 |
+| `HU-09 con la fecha "12/12/2026" el control se rechaza` | Unitaria | HU-09 |
+| `HU-09 CA1 el precio de un lote con el 30 % y una oferta del 20 % lleva el 30 %` | Unitaria | HU-09 CA1 |
+| `HU-09 CA3 el precio de un lote con el 30 % y una oferta del 40 % lleva el 40 %` | Unitaria | HU-09 CA3 |
+| `HU-09 CA2 el precio de un lote retirado se rechaza` | Unitaria | HU-09 CA2 |
+| `HU-09 el precio de un lote que no existe se rechaza` | Unitaria | HU-09 |
+| `HU-09 una oferta del -5 % se rechaza` | Unitaria | HU-09 |
+| `HU-09 una oferta del 150 % se rechaza` | Unitaria | HU-09 |
+| `HU-09 una oferta del NaN % se rechaza` | Unitaria | HU-09 |
+| `HU-09 CA1 un lote a 3 días de caducar recibe el 30 %` | HTTP | HU-09 CA1 |
+| `HU-09 CA4 un lote a 1 día de caducar recibe el 50 %` | HTTP | HU-09 CA4 |
+| `HU-09 CA2 un lote que caduca hoy se retira y se anota como merma` | HTTP | HU-09 CA2 |
+| `HU-09 con una fecha mal escrita responde 400` | HTTP | HU-09 |
+| `HU-09 CA1 con el 30 % de caducidad y una oferta del 20 % se aplica solo el 30 %` | HTTP | HU-09 CA1 |
+| `HU-09 CA3 con una oferta del 40 % se mantiene el 40 %` | HTTP | HU-09 CA3 |
+| `HU-09 CA2 un lote retirado responde 409` | HTTP | HU-09 CA2 |
+| `HU-09 un lote que no existe responde 404` | HTTP | HU-09 |
+| `HU-09 una oferta fuera de rango responde 400` | HTTP | HU-09 |
+| `HU-20 RN-10 · esperado 150 y contado 150: descuadre 0, estado CORRECT` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · esperado 150 y contado 147: descuadre -3, estado DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · esperado 150 y contado 153: descuadre 3, estado DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · esperado 150 y contado 142: descuadre -8, estado INCIDENCE` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · esperado 150 y contado 158: descuadre 8, estado INCIDENCE` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · el límite de revisión es de 5 €` | Unitaria | HU-20 RN-10 |
+| `HU-20 · el descuadre se redondea a céntimos` | Unitaria | HU-20 |
+| `HU-20 CA1 · con un descuadre de 8 € genera una incidencia para el encargado` | Unitaria | HU-20 CA1 |
+| `HU-20 CA2 · con un descuadre de 3 € lo registra sin generar incidencia` | Unitaria | HU-20 CA2 |
+| `HU-20 CU-19 5a · sin descuadre se registra como correcto` | Unitaria | HU-20 CU-19 5a |
+| `HU-20 CU-19 · registra el arqueo con la caja, el cajero, la fecha y los importes (RNF-10)` | Unitaria | HU-20 CU-19 |
+| `HU-20 CU-19 · el importe esperado es el efectivo cobrado menos el devuelto en esa caja` | Unitaria | HU-20 CU-19 |
+| `HU-20 CU-19 · solo cuenta lo cobrado desde el arqueo anterior de la caja (el turno)` | Unitaria | HU-20 CU-19 |
+| `HU-20 CU-19 · una caja sin movimientos espera 0 €` | Unitaria | HU-20 CU-19 |
+| `HU-20 RN-10 · partición «sin descuadre» (contado 150 €): CORRECT` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · partición «falta menos de 5 €» (contado 148 €): DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · partición «sobra menos de 5 €» (contado 152 €): DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · partición «falta 5 € o más» (contado 120 €): INCIDENCE` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · partición «sobra 5 € o más» (contado 180 €): INCIDENCE` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · contado 145.01 €: descuadre -4.99 €, DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · contado 145 €: descuadre -5 €, INCIDENCE` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · contado 144.99 €: descuadre -5.01 €, INCIDENCE` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · contado 154.99 €: descuadre 4.99 €, DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · contado 155 €: descuadre 5 €, INCIDENCE` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · contado 149.99 €: descuadre -0.01 €, DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 RN-10 · contado 150.01 €: descuadre 0.01 €, DISCREPANCY` | Unitaria | HU-20 RN-10 |
+| `HU-20 · rechaza una solicitud sin datos` | Unitaria | HU-20 |
+| `HU-20 · rechaza una solicitud sin importe contado` | Unitaria | HU-20 |
+| `HU-20 · rechaza una solicitud con importe contado negativo` | Unitaria | HU-20 |
+| `HU-20 · rechaza una solicitud con importe contado como texto` | Unitaria | HU-20 |
+| `HU-20 · rechaza una solicitud con importe contado no finito` | Unitaria | HU-20 |
+| `HU-20 · rechaza una solicitud con una caja que no es un número entero` | Unitaria | HU-20 |
+| `HU-20 · rechaza una solicitud sin cajero` | Unitaria | HU-20 |
+| `HU-20 · rechaza una caja que no existe con 400` | Unitaria | HU-20 |
+| `HU-20 · rechaza un cajero que no existe con 400` | Unitaria | HU-20 |
+| `HU-20 · funciona sin argumento (sin datos)` | Unitaria | HU-20 |
+| `HU-20 CA1 · mock: avisa una vez al encargado con la caja y el descuadre` | Unitaria | HU-20 CA1 |
+| `HU-20 CA2 · mock: con un descuadre de 3 € no avisa a nadie` | Unitaria | HU-20 CA2 |
+| `HU-20 · mock: si la solicitud se rechaza, no avisa a nadie` | Unitaria | HU-20 |
+| `HU-20 CA1 · fake: el aviso queda pendiente para el encargado` | Unitaria | HU-20 CA1 |
+| `HU-20 CA1 · responde 201 con el arqueo marcado como incidencia (descuadre de 8 €)` | HTTP | HU-20 CA1 |
+| `HU-20 CA2 · responde 201 sin incidencia con un descuadre de 3 €` | HTTP | HU-20 CA2 |
+| `HU-20 CU-19 5a · responde 201 con el arqueo correcto si no hay descuadre` | HTTP | HU-20 CU-19 5a |
+| `HU-20 RN-10 · responde 201 con incidencia justo en el límite de 5 €` | HTTP | HU-20 RN-10 |
+| `HU-20 · responde 400 a una petición sin cuerpo` | HTTP | HU-20 |
+| `HU-20 · responde 400 a un importe contado negativo` | HTTP | HU-20 |
+| `HU-20 · responde 400 a una caja que no existe` | HTTP | HU-20 |
+| `HU-20 · responde 400 a un cajero que no existe` | HTTP | HU-20 |
 
 ## 5. Evidencias de CI
+Ejecuciones de «Construir y probar» de cada historia en GitHub Actions.
+
+**HU-09 · Controlar caducidades (Francisco)**
+
+- Ejecución correcta (pull request #26): https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/50116020840
+- Ejecución roja (push en `feature/HU-09`, antes de abrir la pull request): https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49278809250
+- Corrección en verde: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/50115664779
+
+**HU-11 · Definir oferta temporal (José Ángel)**
+
+- Ejecución correcta (pull request #23): https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49635707955
+- Ejecución roja (push de las pruebas antes que el código en `feature/HU-11`): https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49633313240
+- Corrección en verde: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49635059920
+
+**HU-18 · Cobrar venta (Anwar)**
 
 - Ejecución correcta: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885826869
 - Ejecución roja que impidió fusionar: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49883178403 · https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885330288
 - Corrección en verde: https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49885809673
 
-## 6. Datos precargados
+**HU-19 · Registrar devolución (Néstor)**
 
-<Qué datos trae `data/preloaded.json` y para qué sirve cada uno: con qué historia y con qué petición del apartado 2 se pueden probar.>
+- Ejecución correcta (pull request #8): https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/49625260605
+
+**HU-20 · Realizar arqueo (Álvaro)**
+
+- Ejecución correcta (pull request #27): https://github.com/Ingenieria-de-Software-Merida/equipo-03-supermercado-la-plaza-repository/actions/runs/50352104292
+
+## 6. Datos precargados
 
 | Colección | Qué contiene | Historia que lo usa |
 |---|---|---|
@@ -465,4 +550,6 @@ Estructura del código:
 | `sales` (`T-0003`) | Venta abierta de 24 € que se queda en 18 € con la oferta del detergente, con la tarjeta `TF-07`: con 20 € en efectivo se cobra (CA1) y con 10 € se rechaza (CA7). `T-0001` y `T-0002`, ya cobradas, dan «La venta ya está cobrada» | HU-18 |
 | `customers` | La tarjeta de fidelización `TF-07`, con 0 puntos: suma 18 al cobrar `T-0003` (CA3) | HU-18 |
 | `giftCheques` | `CH-1` con 20 € (paga `T-0003`, CA2) y `CH-2` con 10 € (no llega, CA8) | HU-18 |
-| `<colección>` | <por ejemplo, 3 salas y 2 reservas activas del grupo G1> | HU-xx |
+| `lotes` · `mermas` | Vacías al arrancar: los lotes se crean en las pruebas de la HU-09 (por ejemplo, `L1` a 3 días de caducar) | HU-09 |
+| `registers` · `employees` · `sales` · `refunds` | La caja 2 tiene 5,40 € en efectivo de la venta `T-0002` (cajero 8): contando 13,40 € hay una incidencia de 8 € (CA1) y contando 8,40 €, un descuadre de 3 € (CA2) | HU-20 |
+| `cashCounts` | Vacía al arrancar: cada arqueo marca el inicio del turno siguiente de su caja | HU-20 |
